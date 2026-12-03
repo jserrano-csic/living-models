@@ -1,0 +1,114 @@
+schema: living-models/card@0.1
+id: sir-epidemic
+title: An epidemic in a closed population (SIR model)
+discipline: [epidemiology, public health, mathematics]
+level: undergraduate
+license: CC-BY-SA-4.0
+authors:
+  - name: Jorge Serrano Gutiérrez
+    affiliation: IMB-CNM (CSIC)
+summary: >-
+  Each person is susceptible, infected, or recovered. Contacts between susceptible and infected
+  people spread the disease. Infected people recover at a steady rate. One number,
+  R₀ = β/γ, decides whether an outbreak grows or dies out.
+
+parameters:
+  - { id: beta,  label: Transmission rate, symbol: β,  unit: 1/day,  min: 0.02, max: 1,   default: 0.3, step: 0.01 }
+  - { id: gamma, label: Recovery rate,     symbol: γ,  unit: 1/day,  min: 0.05, max: 0.5, default: 0.1, step: 0.01 }
+  - { id: N,     label: Population size,   symbol: N,  unit: people, min: 50,   max: 600, default: 300, step: 10, integer: true }
+  - { id: I0,    label: Initially infected, symbol: I₀, unit: people, min: 1,   max: 20,  default: 3,   step: 1,  integer: true }
+
+mechanism:
+  type: reactions
+  description: >-
+    The population mixes well. Every pair of people meets equally often.
+    The simulation fires one infection or recovery at a time, chosen at random by its propensity.
+  species:
+    - { id: S, label: Susceptible, color: "#0072B2", initial: "N - I0" }
+    - { id: I, label: Infected,    color: "#D55E00", initial: I0 }
+    - { id: R, label: Recovered,   color: "#009E73", initial: "0" }
+  reactions:
+    - { label: Infection, reactants: [S, I], products: [I, I], rate: "beta/N" }
+    - { label: Recovery,  reactants: [I],    products: [R],    rate: gamma }
+
+observables:
+  - { id: attack, label: Recovered fraction, unit: "1", kind: expr, expr: "R/N", color: "#009E73" }
+
+model:
+  equation:
+    lhs: "dI/dt ="
+    terms:
+      - text: "+β·S·I/N"
+        meaning: New infections. They need contact between a susceptible and an infected person.
+        params: [beta, N]
+      - text: "−γ·I"
+        meaning: Recoveries. Each infected person recovers at rate γ, so illness lasts 1/γ days on average.
+        params: [gamma]
+  where:
+    R0: "beta/gamma"
+  curves:
+    - id: final
+      label: Final outbreak size against R₀
+      x: { id: R0, label: "R₀ = β/γ", min: 0, max: 6, current: "beta/gamma" }
+      ylabel: "Final recovered fraction"
+      implicit:
+        var: z
+        f: "z - 1 + exp(-R0*z)"
+        bracket: [1e-6, 1]
+        fallback: 0
+      observable: attack
+
+views:
+  timeseries: { series: [S, I, R], window: 100, tunit: days, ylabel: "People" }
+
+data:
+  source: Synthetic daily counts of infected people (β = 0.35 1/day, γ = 0.12 1/day, N = 300, I₀ = 3, Poisson noise). Replace it with your own surveillance data.
+  synthetic: true
+  xvar: t
+  xlabel: "Time t (days)"
+  ylabel: "Infected people"
+  series: I
+  x: [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100]
+  y: [4, 10, 31, 48, 93, 74, 70, 55, 26, 15, 12, 7, 4, 5, 2, 2, 0, 0, 0, 0, 0]
+  yerr: [2.0, 3.16, 5.57, 6.93, 9.64, 8.6, 8.37, 7.42, 5.1, 3.87, 3.46, 2.65, 2.0, 2.24, 1.41, 1.41, 1.0, 1.0, 1.0, 1.0, 1.0]
+
+prompts:
+  - question: You lower β to 0.08 per day, so R₀ = 0.8. What happens?
+    set: { beta: 0.08, gamma: 0.1, N: 300, I0: 3 }
+    options:
+      - A large outbreak.
+      - A few cases, then the disease dies out.
+      - Everyone falls ill.
+    answer: 1
+    explain: >-
+      Below R₀ = 1, each case causes fewer than one new case. The chain of infection shrinks and breaks.
+  - question: You halve the recovery rate to γ = 0.05 per day. People stay infectious twice as long. What changes?
+    set: { gamma: 0.05, beta: 0.3, N: 300, I0: 3 }
+    options:
+      - The outbreak shrinks.
+      - The outbreak grows larger and peaks sooner.
+      - Nothing changes.
+    answer: 1
+    explain: >-
+      R₀ doubles from 3 to 6. Each infected person now has twice the time to pass on the disease.
+  - question: Set N = 50 and β = 0.15 (R₀ = 1.5). Press Reset several times. Do the runs look alike?
+    set: { N: 50, beta: 0.15, gamma: 0.1, I0: 1 }
+    options:
+      - Every run looks the same.
+      - The runs differ a lot. Some outbreaks die out early.
+      - Every run infects everyone.
+    answer: 1
+    explain: >-
+      Small populations obey chance. An early recovery can end the outbreak before it starts.
+      The dashed curve shows the large-population limit, which no single small run follows exactly.
+
+checks:
+  - { name: Below threshold there is no outbreak,         curve: final, at: { R0: 0.8 }, expect: 0 }
+  - { name: Final size at R₀ = 2 matches the Lambert W solution, curve: final, at: { R0: 2 }, expect: 0.7968121300200199, tol: 1e-9 }
+  - { name: R₀ is β/γ, expr: R0, expect: "beta/gamma" }
+
+sonify:
+  label: Pitch follows the number of infected people
+  expr: "I/N"
+  range: [0, 0.5]
+  hz: [180, 880]

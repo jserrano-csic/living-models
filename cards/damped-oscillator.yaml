@@ -1,0 +1,125 @@
+schema: living-models/card@0.1
+id: damped-oscillator
+title: The damped harmonic oscillator
+discipline: [physics, engineering]
+level: undergraduate
+license: CC-BY-SA-4.0
+authors:
+  - name: Jorge Serrano Gutiérrez
+    affiliation: IMB-CNM (CSIC)
+summary: >-
+  A mass on a spring slides against friction. Two forces act on it.
+  The spring pulls it back toward rest. Friction opposes its motion and drains energy.
+  Their contest decides whether the mass rings, creeps, or stops.
+
+parameters:
+  - { id: m,  label: Mass,                 symbol: m,   unit: kg,   min: 0.1, max: 5,  default: 1,   step: 0.1 }
+  - { id: k,  label: Spring stiffness,     symbol: k,   unit: N/m,  min: 1,   max: 50, default: 10,  step: 0.5 }
+  - { id: b,  label: Damping coefficient,  symbol: b,   unit: kg/s, min: 0,   max: 10, default: 0.4, step: 0.05 }
+  - { id: x0, label: Initial displacement, symbol: x₀,  unit: m,    min: -1,  max: 1,  default: 0.8, step: 0.05 }
+
+mechanism:
+  type: ode
+  description: Newton's second law. The net force sets the acceleration at every instant.
+  state:
+    - { id: x, label: Position, unit: m,   initial: x0, rate: v }
+    - { id: v, label: Velocity, unit: m/s, initial: "0", rate: "-(k/m)*x - (b/m)*v" }
+  render:
+    kind: spring
+    position: x
+    scale: "1"
+    draggable: true
+    forces:
+      - { label: "Spring force −k·x",  expr: "-k*x", color: "#0072B2" }
+      - { label: "Damping force −b·v", expr: "-b*v", color: "#D55E00" }
+
+observables:
+  - { id: KE, label: Kinetic energy,   unit: J,  kind: expr,     expr: "0.5*m*v^2",  color: "#E69F00" }
+  - { id: PE, label: Spring energy,    unit: J,  kind: expr,     expr: "0.5*k*x^2",  color: "#0072B2" }
+  - { id: Ed, label: Energy lost to friction, unit: J, kind: integral, expr: "b*v^2", color: "#D55E00" }
+  - { id: f_meas, label: Measured frequency, unit: Hz, kind: frequency, of: x, color: "#000000" }
+
+model:
+  equation:
+    lhs: "m·ẍ ="
+    terms:
+      - text: "−k·x"
+        meaning: The spring pulls the mass back toward rest. A stiffer spring pulls harder.
+        params: [k]
+      - text: "−b·ẋ"
+        meaning: Friction opposes the motion. It turns kinetic energy into heat.
+        params: [b]
+  where:
+    w0: "sqrt(k/m)"
+    g: "b/(2*m)"
+    wd: "sqrt(max(w0^2 - g^2, 0))"
+  timeseries:
+    - of: x
+      expr: "x0*exp(-g*t)*(cos(wd*t) + g/wd*sin(wd*t))"
+  curves:
+    - id: freq
+      label: Ringing frequency against damping
+      x: { id: b, label: "Damping b (kg/s)", min: 0, max: 10, current: b }
+      ylabel: "Frequency f (Hz)"
+      y: "sqrt(max(k/m - (b/(2*m))^2, 0))/(2*pi)"
+      observable: f_meas
+
+views:
+  timeseries: { series: [x], window: 10, tunit: s, ylabel: "Position x (m)" }
+  bars: { title: Where the energy goes, parts: [KE, PE, Ed] }
+
+data:
+  source: Synthetic demonstration data (m = 1 kg, k = 14 N/m, b = 0.6 kg/s, x₀ = 0.7 m, noise 0.02 m). Replace it with your own measurements.
+  synthetic: true
+  xvar: t
+  xlabel: "Time t (s)"
+  ylabel: "Position x (m)"
+  fit: "x0*exp(-g*t)*(cos(wd*t) + g/wd*sin(wd*t))"
+  x: [0.0, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5, 2.75, 3.0, 3.25, 3.5, 3.75, 4.0, 4.25, 4.5, 4.75, 5.0, 5.25, 5.5, 5.75, 6.0, 6.25, 6.5, 6.75, 7.0, 7.25, 7.5, 7.75, 8.0]
+  y: [0.6693, 0.3905, -0.1384, -0.4754, -0.4451, -0.0594, 0.3136, 0.4053, 0.1842, -0.154, -0.3342, -0.2179, 0.0398, 0.2463, 0.2617, 0.0094, -0.1401, -0.1878, -0.0783, 0.0769, 0.1401, 0.1369, -0.0086, -0.1141, -0.0935, -0.0642, 0.0875, 0.0658, 0.0695, -0.0261, -0.0548, -0.0562, -0.0244]
+  yerr: [0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02]
+
+prompts:
+  - question: You double the mass from 1 kg to 2 kg. What happens to the frequency?
+    set: { m: 2, b: 0.4, k: 10 }
+    options:
+      - It doubles.
+      - It stays the same.
+      - It drops by about 30 %.
+      - It halves.
+    answer: 2
+    explain: >-
+      The frequency scales as √(k/m). Doubling m divides it by √2, a drop of about 30 %.
+      A heavier mass responds more slowly to the same pull.
+  - question: You raise the damping to b = 8 kg/s. What does the mass do?
+    set: { b: 8, m: 1, k: 10 }
+    options:
+      - It rings faster.
+      - It rings more slowly but still crosses zero.
+      - It creeps back to rest without crossing zero.
+      - It stays where it is.
+    answer: 2
+    explain: >-
+      Critical damping occurs at b = 2√(km) ≈ 6.3 kg/s. Above it, friction wins.
+      The mass returns to rest without a single swing.
+  - question: You set the damping to zero. Where does the energy go?
+    set: { b: 0, m: 1, k: 10 }
+    options:
+      - It leaks away slowly.
+      - It moves back and forth between motion and spring. The total stays fixed.
+      - It grows with each swing.
+    answer: 1
+    explain: >-
+      Without friction, nothing removes energy. Watch the bar. Kinetic and spring
+      energy trade places, and their sum stays constant.
+
+checks:
+  - { name: Undamped frequency equals √(k/m)/2π, curve: freq, at: { b: 0 }, expect: "sqrt(k/m)/(2*pi)" }
+  - { name: Overdamped motion has no frequency,  curve: freq, at: { b: 6.4 }, expect: 0 }
+  - { name: Damped frequency obeys ω_d² = ω₀² − γ², expr: "wd^2", expect: "k/m - (b/(2*m))^2", tol: 1e-12 }
+
+sonify:
+  label: Pitch follows the position of the mass
+  expr: x
+  range: [-1, 1]
+  hz: [220, 660]

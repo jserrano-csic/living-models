@@ -1,0 +1,15 @@
+{
+  "title": "Living Models: linked mechanism, emergence, model, and data views for teaching science",
+  "upload_type": "software",
+  "description": "Living Models shows a scientific concept at four linked levels: the mechanism, the pattern that emerges from it, the model equation, and data. Lecturers write each concept as a short YAML card. The build produces one self-contained HTML page per card.",
+  "creators": [
+    {
+      "name": "Serrano Gutiérrez, Jorge",
+      "affiliation": "Instituto de Microelectrónica de Barcelona, IMB-CNM (CSIC)",
+      "orcid": "0000-0000-0000-0000"
+    }
+  ],
+  "license": "AGPL-3.0-or-later",
+  "keywords": ["science education", "interactive simulation", "visualization", "open educational resources"],
+  "access_right": "open"
+}

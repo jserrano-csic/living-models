@@ -1,0 +1,101 @@
+# Living Models card template.
+# Copy this file to cards/<your-id>.yaml and edit it.
+# This template is itself a working card: radioactive decay.
+# Run `npm run validate` after every change. The validator names each problem.
+
+schema: living-models/card@0.1          # Keep this line as it is.
+id: radioactive-decay                   # Lowercase letters, digits, and hyphens. It names the output file.
+title: Radioactive decay
+discipline: [physics, chemistry]        # One or more fields. The gallery shows them as tags.
+level: secondary                        # secondary, undergraduate, or graduate.
+license: CC-BY-SA-4.0                   # Cards use CC BY-SA 4.0. Code uses AGPL-3.0-or-later.
+authors:
+  - name: Your Name
+    affiliation: Your Institution
+summary: >-
+  Each nucleus decays at random, with no memory of its age.
+  A large sample still shrinks along a smooth exponential curve.
+
+# --- Parameters: every slider the student can move ---------------------------
+# id is the name you use in expressions. symbol is what the student reads.
+# Write subscripts as k_{cat} or K_m. Use unit "1" for pure numbers.
+parameters:
+  - { id: lam, label: Decay constant, symbol: λ,   unit: 1/s,    min: 0.05, max: 1,   default: 0.2, step: 0.01 }
+  - { id: N0,  label: Initial nuclei, symbol: N_0, unit: nuclei, min: 10,   max: 500, default: 200, step: 10, integer: true }
+
+# --- 1 Mechanism: what happens at the smallest scale -------------------------
+# Two types exist in version 0.1.
+#   reactions: agents that react by mass action (chemistry, biology, epidemics, populations).
+#   ode: state variables with time derivatives, drawn by a renderer (mechanics).
+mechanism:
+  type: reactions
+  description: Each nucleus has the same small chance to decay in every instant.
+  species:
+    - { id: N, label: Parent nucleus,   color: "#0072B2", initial: N0 }
+    - { id: D, label: Daughter nucleus, color: "#E69F00", initial: "0" }
+  reactions:
+    - { label: Decay, reactants: [N], products: [D], rate: lam }
+
+# --- Observables: numbers measured on the running simulation -----------------
+# kind: expr (a formula), rate (d count/dt), integral (running time integral), frequency.
+observables:
+  - { id: frac, label: Fraction remaining, unit: "1", kind: expr, expr: "N/N0", color: "#0072B2" }
+
+# --- 3 Model: the equation and its predictions --------------------------------
+model:
+  equation:
+    lhs: "dN/dt ="
+    terms:
+      - text: "−λ·N"
+        meaning: Every nucleus decays at rate λ. More nuclei give more decays per second.
+        params: [lam]
+  where:                                 # Derived quantities, evaluated in order.
+    half_life: "ln(2)/lam"
+  timeseries:                            # Closed-form solutions drawn over the traces.
+    - { of: N, expr: "N0*exp(-lam*t)" }
+  curves:                                # A prediction plotted against one quantity.
+    - id: halflife
+      label: Half-life against decay constant
+      x: { id: lam, label: "Decay constant λ (1/s)", min: 0.05, max: 1, current: lam }
+      ylabel: "Half-life (s)"
+      y: "ln(2)/lam"
+
+# --- 2 Emergence: which quantities to trace over time -------------------------
+views:
+  timeseries: { series: [N, D], window: 20, tunit: s, ylabel: "Nuclei" }
+
+# --- 4 Data: optional. Mark demonstration data as synthetic -------------------
+data:
+  source: Synthetic counts (λ = 0.25 1/s, N₀ = 200, binomial noise), made by tools/data/make_synthetic.py. Replace them with your own measurements.
+  synthetic: true
+  xvar: t
+  xlabel: "Time t (s)"
+  ylabel: "Parent nuclei"
+  fit: "N0*exp(-lam*t)"
+  x: [0, 2, 4, 6, 8, 10, 12, 14, 16]
+  y: [200, 125, 78, 44, 26, 18, 17, 9, 3]
+  yerr: [14.1, 11.2, 8.8, 6.6, 5.1, 4.2, 4.1, 3.0, 1.7]
+
+# --- Predict, then test -------------------------------------------------------
+# set: the parameter values the test applies. answer: index of the right option, from 0.
+prompts:
+  - question: You double the decay constant λ. What happens to the half-life?
+    set: { lam: 0.4, N0: 200 }
+    options:
+      - It doubles.
+      - It halves.
+      - It stays the same.
+    answer: 1
+    explain: The half-life equals ln 2 / λ. A faster decay rate empties the sample in half the time.
+
+# --- Checks: the validator runs these. Each must be able to fail --------------
+checks:
+  - { name: Half-life is ln 2 / λ at λ = 0.2, curve: halflife, at: { lam: 0.2 }, expect: 3.4657359027997265, tol: 1e-12 }
+  - { name: Half the sample remains after one half-life, expr: "exp(-lam*half_life)", expect: 0.5, tol: 1e-12 }
+
+# --- Sound: optional. Pitch follows one quantity ------------------------------
+sonify:
+  label: Pitch follows the fraction of nuclei left
+  expr: "N/N0"
+  range: [0, 1]
+  hz: [180, 720]

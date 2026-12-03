@@ -1,0 +1,33 @@
+{
+  "name": "living-models",
+  "version": "0.1.0",
+  "description": "Interactive model cards that show a scientific concept at four linked levels: mechanism, emergence, model, and data.",
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "author": "Jorge Serrano Gutiérrez",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/OWNER/living-models.git"
+  },
+  "keywords": [
+    "science education",
+    "visualization",
+    "simulation",
+    "STEM",
+    "open educational resources"
+  ],
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "validate": "node tools/validate.mjs cards/*.yaml templates/*.yaml",
+    "build": "node tools/build.mjs",
+    "check": "npm run validate && npm test && npm run build"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "ajv": "^8.20.0",
+    "esbuild": "^0.28.2",
+    "js-yaml": "^5.5.0"
+  }
+}

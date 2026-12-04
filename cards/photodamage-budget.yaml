@@ -1,0 +1,140 @@
+schema: living-models/card@0.1
+id: photodamage-budget
+title: The photon budget of a living sample
+discipline: [biophotonics, quantum sensing, biology]
+level: graduate
+license: CC-BY-SA-4.0
+authors:
+  - name: Jorge Serrano Gutiérrez
+    affiliation: IMB-CNM (CSIC)
+summary: >-
+  More photons give a sharper measurement, but every photon risks harming a living cell. Too few photons give a noisy value.
+  Too many destroy the sample. Between them lies a best dose. Squeezed light raises the precision at that dose without adding harm.
+
+parameters:
+  - { id: Np, label: Photons per cell,              symbol: N,   unit: "10⁶ photons", min: 0.1, max: 10, default: 1,   step: 0.1 }
+  - { id: Nd, label: Damage dose,                   symbol: N_d, unit: "10⁶ photons", min: 1,   max: 10, default: 5,   step: 0.1 }
+  - { id: s1, label: Error at one million photons,  symbol: σ_1, unit: "1",           min: 0.05, max: 0.5, default: 0.2, step: 0.01 }
+  - { id: r,  label: Squeezing parameter,           symbol: r,   unit: "1",           min: 0,   max: 1.2, default: 0,   step: 0.05 }
+
+mechanism:
+  type: sampler
+  description: >-
+    Cells pass one by one. Each receives N photons and returns a reading of a biomarker whose true value is 1.
+    The reading's error shrinks as 1/√N, and by e^{−r} with squeezed light. Each cell survives the dose with probability e^{−N/N_d}.
+    This is a teaching model, not a damage law for any particular cell.
+  rate: "30"
+  max_samples: 1500
+  variables:
+    - { id: alive, label: Survived, expr: "bern(exp(-Np/Nd))" }
+    - { id: est,   label: Reading,  expr: "1 + s1*exp(-r)/sqrt(Np)*gauss()" }
+    - { id: jit,   expr: "rand()" }
+  render:
+    kind: scatter
+    x: est
+    y: jit
+    xrange: [0, 2]
+    yrange: [0, 1]
+    xlabel: "Biomarker reading (true value 1)"
+    ylabel: "Cells"
+    color_by: "1 - alive"
+    classes:
+      - { label: Survived, color: "#0072B2" }
+      - { label: Damaged, color: "#D55E00" }
+    vline: { x: "1", label: True value }
+    keep: 500
+
+observables:
+  - { id: surv,   label: Fraction of cells that survive, unit: "1", kind: sample, of: alive, stat: mean, last: 1200, color: "#0072B2" }
+  - { id: sd_est, label: Error of one reading,           unit: "1", kind: sample, of: est, where: alive, stat: sd, last: 1200, color: "#D55E00" }
+  - { id: info,   label: Useful information per cell,    unit: "1", kind: expr, expr: "surv/sd_est^2", color: "#009E73" }
+
+model:
+  equation:
+    lhs: "Information per cell ∝"
+    terms:
+      - text: "N e^{2r} / σ_1²"
+        meaning: A reading's information grows as 1/σ², which is in step with the photons N. Squeezing multiplies it by e^{2r} without adding photons.
+        params: [Np, r, s1]
+      - text: "× e^{−N/N_d}"
+        meaning: Only surviving cells count. The chance of survival falls exponentially with the dose.
+        params: [Np, Nd]
+  where:
+    info_model: "exp(-Np/Nd)*Np*exp(2*r)/s1^2"
+    N_best: Nd
+  timeseries:
+    - { of: sd_est, expr: "s1*exp(-r)/sqrt(Np)" }
+  curves:
+    - id: budget
+      label: Useful information against photon dose
+      x: { id: Np, label: "Photons per cell (10⁶)", min: 0.1, max: 10, current: Np }
+      ylabel: "Information per cell (1/σ²)"
+      y: "exp(-Np/Nd)*Np*exp(2*r)/s1^2"
+      observable: info
+      overlays:
+        - { label: Ordinary light (r = 0), y: "exp(-Np/Nd)*Np/s1^2", color: "#0072B2" }
+
+views:
+  timeseries: { series: [sd_est], window: 40, tunit: s, ylabel: "Error of one reading" }
+  histogram:
+    title: Readings from surviving cells
+    value: est
+    where: alive
+    min: 0
+    max: 2
+    bins: 40
+    xlabel: "Biomarker reading"
+    models:
+      - { label: Model, density: "exp(-(x - 1)^2/(2*(s1*exp(-r))^2/Np))/sqrt(2*pi*(s1*exp(-r))^2/Np)" }
+
+data:
+  source: Synthetic cell survival against photon dose (N_d = 3 × 10⁶ photons, 100 cells per dose). Replace it with your viability assay.
+  synthetic: true
+  xvar: Np
+  xlabel: "Photons per cell (10⁶)"
+  ylabel: "Fraction surviving"
+  fit: "exp(-Np/Nd)"
+  x: [0.0, 0.5, 1.0, 2.0, 3.0, 4.0, 6.0, 8.0, 10.0]
+  y: [1.0, 0.87, 0.73, 0.47, 0.36, 0.22, 0.18, 0.05, 0.05]
+  yerr: [0.01, 0.034, 0.044, 0.05, 0.048, 0.041, 0.038, 0.022, 0.022]
+
+prompts:
+  - question: Cells tolerate 3 million photons (N_d = 3). You raise the dose from 1 to 9 million. What happens to the useful information per cell?
+    set: { Np: 9, Nd: 3, s1: 0.2, r: 0 }
+    options:
+      - It grows ninefold.
+      - It falls. Readings sharpen, but most cells die.
+      - It stays the same.
+    answer: 1
+    explain: >-
+      Each surviving reading is three times sharper, but only 5 % of cells survive instead of 72 %. The information per cell falls by about 40 %.
+  - question: Which dose gives the most information per cell?
+    set: { Np: 3, Nd: 3, s1: 0.2, r: 0 }
+    options:
+      - As many photons as possible.
+      - A dose equal to the damage dose, N = N_d.
+      - As few photons as possible.
+    answer: 1
+    explain: >-
+      The product N e^{−N/N_d} peaks at N = N_d. Below it, readings are too noisy. Above it, too many cells die. Watch the green point sit at the top of the curve.
+  - question: At that best dose, you add squeezing r = 0.69 (6 dB). What changes?
+    set: { Np: 3, Nd: 3, s1: 0.2, r: 0.69 }
+    options:
+      - Information quadruples, and no extra cell is harmed.
+      - More cells die.
+      - Nothing changes.
+    answer: 0
+    explain: >-
+      Squeezing halves the error of each reading, so the information grows by e^{2r} ≈ 4. The dose stays the same, so survival stays the same.
+      For fragile samples this is the strongest case for quantum light.
+
+checks:
+  - { name: "Information at the best dose", curve: budget, at: { Np: 3, Nd: 3, r: 0, s1: 0.2 }, expect: "3*exp(-1)/0.04", tol: 1e-9 }
+  - { name: "Squeezing r = ln 2 quadruples the information", curve: budget, at: { Np: 3, Nd: 3, r: 0.6931471805599453, s1: 0.2 }, expect: "4*3*exp(-1)/0.04", tol: 1e-9 }
+  - { name: "The best dose equals the damage dose", expr: N_best, at: { Nd: 4 }, expect: 4 }
+
+sonify:
+  label: Pitch follows the fraction of surviving cells
+  expr: surv
+  range: [0, 1]
+  hz: [180, 720]

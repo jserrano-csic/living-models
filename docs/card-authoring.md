@@ -73,11 +73,14 @@ Use it for continuous state that a renderer can draw.
 | Field | Meaning |
 |---|---|
 | `state` | Each variable: `id`, `label`, `unit`, `initial`, and `rate` (its time derivative). |
-| `render.kind` | `spring` or `bowtie`. |
+| `render.kind` | `spring`, `bowtie`, `chain`, or `bloch`. |
 | `render.position` | The state variable that sets the drawn position. |
 | `render.forces` | Arrows: a `label`, an `expr`, and a `color`. |
 | `render.draggable` | `true` lets the student drag the object. Release sets the initial value. |
 | `render.left`, `render.right`, `render.gap` | Bowtie only: the two electron displacements and the gap expression. |
+| `render.count`, `render.disp`, `render.class` | Chain only: the number of masses, the displacement of mass `n`, and its class. Give `classes` with a label, color, and size. |
+| `render.u`, `render.v`, `render.w` | Bloch sphere only: the three components of the arrow. |
+| `state[].color` | The color of this variable's trace in the emergence panel. |
 
 ### Type `sampler`
 
@@ -112,7 +115,7 @@ Observables are computed in the order listed. Put `sample` observables before an
 |---|---|
 | `equation.lhs` | The left side, as text. |
 | `equation.terms` | Each term: its `text`, its `meaning` in one or two sentences, and the `params` it depends on. Hovering a term highlights those sliders. |
-| `where` | Derived quantities, evaluated in order. |
+| `where` | Derived quantities, evaluated in order. Names that start with `_` are helpers. The page computes them but does not list them. |
 | `timeseries` | Closed-form solutions in `t`, drawn as dashed lines. |
 | `curves` | A prediction against one quantity. Give `x` and either `y` or an `implicit` equation. Name an `observable` to draw the measured value as a live point. Add `observable_x` when the measurement also sets the point's x value. Add `overlays` to draw comparison curves, such as a limit or a baseline. |
 

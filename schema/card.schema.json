@@ -590,6 +590,9 @@
               "rate": {
                 "type": "string",
                 "description": "Expression for the time derivative."
+              },
+              "color": {
+                "type": "string"
               }
             }
           }
@@ -603,7 +606,9 @@
             "kind": {
               "enum": [
                 "spring",
-                "bowtie"
+                "bowtie",
+                "chain",
+                "bloch"
               ]
             },
             "position": {
@@ -658,6 +663,67 @@
               "minItems": 2,
               "maxItems": 2,
               "description": "bowtie: smallest and largest gap, to scale the drawing."
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 60,
+              "description": "chain: number of masses."
+            },
+            "disp": {
+              "type": "string",
+              "description": "chain: displacement of mass n, as an expression in n."
+            },
+            "class": {
+              "type": "string",
+              "description": "chain: class index of mass n."
+            },
+            "classes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "label",
+                  "color"
+                ],
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "color": {
+                    "type": "string"
+                  },
+                  "size": {
+                    "type": "number"
+                  }
+                }
+              }
+            },
+            "transverse": {
+              "type": "boolean",
+              "default": true
+            },
+            "caption": {
+              "type": "string"
+            },
+            "u": {
+              "type": "string"
+            },
+            "v": {
+              "type": "string"
+            },
+            "w": {
+              "type": "string"
+            },
+            "trail": {
+              "type": "integer",
+              "minimum": 2
+            },
+            "top": {
+              "type": "string"
+            },
+            "bottom": {
+              "type": "string"
             }
           }
         }

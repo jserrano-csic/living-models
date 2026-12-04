@@ -1,0 +1,149 @@
+schema: living-models/card@0.1
+id: sers-hotspots
+title: SERS hot spots and reproducibility
+discipline: [plasmonics, spectroscopy, nanofabrication]
+level: graduate
+license: CC-BY-SA-4.0
+authors:
+  - name: Jorge Serrano Gutiérrez
+    affiliation: IMB-CNM (CSIC)
+summary: >-
+  Surface-enhanced Raman scattering (SERS) grows as the fourth power of the local field. A slightly narrower gap gives a much
+  stronger field, and so a far stronger signal. Fabrication never makes every gap the same. A few unusually narrow gaps,
+  the hot spots, can then dominate the signal of a whole chip and make measurements hard to reproduce.
+
+parameters:
+  - { id: g0, label: Design gap,                  symbol: g_0,   unit: nm, min: 3,   max: 20,  default: 8,   step: 0.5 }
+  - { id: sg, label: Gap spread from fabrication, symbol: σ_g,   unit: nm, min: 0.1, max: 2.5, default: 1,   step: 0.05 }
+  - { id: c,  label: Field length scale,          symbol: c,     unit: nm, min: 50,  max: 400, default: 200, step: 10 }
+
+mechanism:
+  type: sampler
+  description: >-
+    Each dot is one bowtie on a chip. Its gap scatters around the design value, and its enhancement follows from the gap.
+    In this simple model the gap field grows as E/E₀ = 1 + c/g. Gaps narrower than 0.5 nm are set to 0.5 nm.
+  rate: "40"
+  max_samples: 2000
+  variables:
+    - { id: g,   label: Gap, unit: nm, expr: "max(0.5, g0 + sg*gauss())" }
+    - { id: G,   label: Enhancement, expr: "(1 + c/g)^4" }
+    - { id: lg,  expr: "log10(G)" }
+    - { id: hot, expr: "G > 10*Gm" }
+  render:
+    kind: scatter
+    x: g
+    y: lg
+    xrange: [0, 26]
+    yrange: [2, 11]
+    xlabel: "Gap of each bowtie (nm)"
+    ylabel: "log₁₀ enhancement"
+    color_by: hot
+    classes:
+      - { label: Typical bowtie, color: "#0072B2" }
+      - { label: "Hot spot (over 10× the design value)", color: "#D55E00" }
+    vline: { x: g0, label: Design gap }
+    keep: 600
+
+observables:
+  - { id: meanG,  label: Mean enhancement,  unit: "1", kind: sample, of: G, stat: mean, last: 1500, color: "#0072B2" }
+  - { id: sdG,    label: Spread of enhancement, unit: "1", kind: sample, of: G, stat: sd, last: 1500, color: "#0072B2" }
+  - { id: hotG,   label: Mean hot-spot contribution, unit: "1", kind: sample, of: "G*hot", stat: mean, last: 1500, color: "#D55E00" }
+  - { id: hotfrac, label: Fraction of bowties that are hot spots, unit: "1", kind: sample, of: hot, stat: mean, last: 1500, color: "#D55E00" }
+  - { id: cv,     label: "Chip-to-chip variation (CV)", unit: "1", kind: expr, expr: "sdG/meanG", color: "#009E73" }
+  - { id: share,  label: Share of signal from hot spots, unit: "1", kind: expr, expr: "hotG/meanG", color: "#D55E00" }
+
+model:
+  equation:
+    lhs: "SERS gain ≈"
+    terms:
+      - text: "|E/E₀|⁴"
+        meaning: Raman light is enhanced twice, on the way in and on the way out. Each pass counts as |E/E₀|², so the signal grows as the fourth power of the field.
+        params: []
+      - text: "E/E₀ ≈ 1 + c/g"
+        meaning: A narrower gap concentrates the field. Small changes in the gap therefore cause large changes in the signal.
+        params: [c, g0]
+      - text: "CV ≈ 4c σ_g / g₀(g₀ + c)"
+        meaning: For small gap spreads, the relative variation of the signal grows in step with σ_g. Hot spots break this estimate when the spread is large.
+        params: [sg, g0, c]
+  where:
+    Gm: "(1 + c/g0)^4"
+    cv_small: "4*c*sg/(g0*(g0 + c))"
+  timeseries:
+    - { of: cv, expr: cv_small }
+  curves:
+    - id: cvcurve
+      label: Signal variation against gap spread
+      x: { id: sg, label: "Gap spread σ_g (nm)", min: 0, max: 2.5, current: sg }
+      ylabel: "Coefficient of variation"
+      y: "4*c*sg/(g0*(g0 + c))"
+      observable: cv
+
+views:
+  timeseries: { series: [cv], window: 40, tunit: s, ylabel: "Coefficient of variation" }
+  histogram:
+    title: Enhancement of recent bowties
+    value: lg
+    min: 2
+    max: 11
+    bins: 45
+    xlabel: "log₁₀ enhancement"
+    split: hot
+    classes:
+      - { label: Typical bowtie, color: "#0072B2" }
+      - { label: Hot spot, color: "#D55E00" }
+    models:
+      - { label: Model, density: "exp(-((c/(10^(x/4) - 1)) - g0)^2/(2*sg^2))/sqrt(2*pi*sg^2)*c*ln(10)/4*10^(x/4)/(10^(x/4) - 1)^2", color: "#1f2328" }
+
+data:
+  source: Synthetic Monte Carlo of 20 000 bowties per point (g₀ = 8 nm, c = 200 nm, 4 % noise). Replace it with your chip-to-chip variation.
+  synthetic: true
+  xvar: sg
+  xlabel: "Gap spread σ_g (nm)"
+  ylabel: "Coefficient of variation"
+  fit: "4*c*sg/(g0*(g0 + c))"
+  x: [0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 2.5]
+  y: [0.119, 0.259, 0.409, 0.606, 28.073, 55.893, 19.025]
+  yerr: [0.005, 0.01, 0.016, 0.024, 1.073, 2.246, 0.753]
+
+prompts:
+  - question: Better lithography cuts the gap spread from 1 nm to 0.25 nm. What happens to the chip-to-chip variation?
+    set: { sg: 0.25, g0: 8, c: 200 }
+    options:
+      - It falls about fourfold, to about 12 %.
+      - It stays the same.
+      - It rises.
+    answer: 0
+    explain: >-
+      For small spreads the variation grows in step with σ_g. A gap spread four times smaller gives a signal four times steadier.
+      This is why a gap that does not depend on the exposure dose matters for quantitative SERS.
+  - question: You shrink the design gap from 8 nm to 4 nm and keep the 1 nm spread. What happens?
+    set: { g0: 4, sg: 1, c: 200 }
+    options:
+      - Brighter on average, and also far less reproducible.
+      - Brighter and more reproducible.
+      - Dimmer.
+    answer: 0
+    explain: >-
+      The mean enhancement grows about 14-fold. But at 4 nm the same 1 nm error is a 25 % change in the gap,
+      so the signal now varies by about 100 % from bowtie to bowtie.
+  - question: Set the spread to 2 nm. What share of the total signal comes from the rare hot spots?
+    set: { sg: 2, g0: 8, c: 200 }
+    options:
+      - About their share of bowties, a few percent.
+      - Most of the signal.
+      - None.
+    answer: 1
+    explain: >-
+      Only a few percent of the bowties are hot spots, but each one outshines the others by a factor of ten or more, sometimes by thousands.
+      Watch the red share in the readout. The variation estimate in the model panel fails here because the signal has a heavy tail.
+
+checks:
+  - { name: No spread gives no variation, curve: cvcurve, at: { sg: 0 }, expect: 0 }
+  - { name: "Design enhancement at 8 nm is 26⁴", expr: Gm, expect: 456976, tol: 1e-6 }
+  - { name: "Small-spread variation at 1 nm is 48 %", curve: cvcurve, at: { sg: 1 }, expect: 0.4807692307692308, tol: 1e-12 }
+
+sonify:
+  label: Pitch follows the share of signal from hot spots
+  expr: share
+  range: [0, 1]
+  hz: [180, 720]

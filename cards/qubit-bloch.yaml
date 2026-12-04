@@ -1,0 +1,126 @@
+schema: living-models/card@0.1
+id: qubit-bloch
+title: A qubit on the Bloch sphere (Rabi oscillations)
+discipline: [quantum physics, quantum sensing, quantum computing]
+level: graduate
+license: CC-BY-SA-4.0
+authors:
+  - name: Jorge Serrano Gutiérrez
+    affiliation: IMB-CNM (CSIC)
+summary: >-
+  A two-level quantum system, a qubit, can be drawn as an arrow inside a sphere. The south pole is the ground state and the
+  north pole the excited state. A resonant drive turns the arrow from pole to pole. Detuning tilts the turning axis.
+  Relaxation and dephasing shrink the arrow toward the center, where all quantum information is lost.
+
+parameters:
+  - { id: Omega, label: Drive strength (Rabi frequency), symbol: Ω,   unit: rad/µs, min: 0,   max: 12.6, default: 3.14, step: 0.01 }
+  - { id: Delta, label: Detuning,                        symbol: Δ,   unit: rad/µs, min: -10, max: 10,   default: 0,    step: 0.1 }
+  - { id: T1,    label: Relaxation time,                 symbol: T_1, unit: µs,     min: 1,   max: 100,  default: 50,   step: 1 }
+  - { id: T2,    label: Dephasing time,                  symbol: T_2, unit: µs,     min: 1,   max: 100,  default: 30,   step: 1 }
+
+mechanism:
+  type: ode
+  description: >-
+    The arrow follows the optical Bloch equations in the frame that rotates with the drive. The drive turns it about the x axis,
+    the detuning about the vertical axis. Physical qubits need T₂ ≤ 2T₁.
+  state:
+    - { id: bu, label: Bloch x, unit: "1", initial: "0",  rate: "-Delta*bv - bu/T2" }
+    - { id: bv, label: Bloch y, unit: "1", initial: "0",  rate: "Delta*bu - Omega*bw - bv/T2" }
+    - { id: bw, label: Bloch z, unit: "1", initial: "-1", rate: "Omega*bv - (bw + 1)/T1" }
+  render:
+    kind: bloch
+    u: bu
+    v: bv
+    w: bw
+    trail: 300
+    top: "|e⟩ excited"
+    bottom: "|g⟩ ground"
+
+observables:
+  - { id: Pe,   label: Excited-state probability, unit: "1", kind: expr, expr: "(1 + bw)/2", color: "#D55E00" }
+  - { id: Pint, label: Time integral of P_e, unit: µs, kind: integral, expr: "(1 + bw)/2", color: "#D55E00" }
+  - { id: Pavg, label: Time-averaged P_e, unit: "1", kind: expr, expr: "Pint/max(t, 0.001)", color: "#D55E00" }
+
+model:
+  equation:
+    lhs: "P_e(t) ="
+    terms:
+      - text: "Ω²/Ω'²"
+        meaning: "The largest excitation. On resonance it reaches 1. Detuning lowers it. Here Ω'² = Ω² + Δ²."
+        params: [Omega, Delta]
+      - text: "· sin²(Ω't/2)"
+        meaning: The arrow turns about a tilted axis at the generalized Rabi frequency Ω'.
+        params: [Omega, Delta]
+      - text: "· (decay)"
+        meaning: Relaxation (T₁) pulls the arrow toward the ground state. Dephasing (T₂) shrinks its sideways part. A quantum sensor needs long T₂.
+        params: [T1, T2]
+  where:
+    Wp: "sqrt(Omega^2 + Delta^2)"
+    Pmax: "Omega^2/max(Wp^2, 1e-12)"
+    t_pi: "pi/max(Omega, 1e-9)"
+  timeseries:
+    - { of: Pe, expr: "Pmax*sin(Wp*t/2)^2" }
+  curves:
+    - id: lineshape
+      label: Time-averaged excitation against detuning (no decay)
+      x: { id: Delta, label: "Detuning Δ (rad/µs)", min: -10, max: 10, current: Delta }
+      ylabel: "Average P_e"
+      y: "Omega^2/(2*(Omega^2 + Delta^2))"
+      observable: Pavg
+
+views:
+  timeseries: { series: [Pe], window: 10, tunit: µs, ylabel: "Excited-state probability" }
+
+data:
+  source: Synthetic Rabi oscillation (Ω = π rad/µs, decay time 8 µs, 200 shots per point). Replace it with your own qubit data.
+  synthetic: true
+  xvar: t
+  xlabel: "Drive time t (µs)"
+  ylabel: "Excited-state probability"
+  fit: "0.5*(1 - exp(-t*(1/T1 + 1/T2)/2)*cos(Omega*t))"
+  x: [0.0, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5, 2.75, 3.0, 3.25, 3.5, 3.75, 4.0, 4.25, 4.5, 4.75, 5.0, 5.25, 5.5, 5.75, 6.0]
+  y: [0.0, 0.105, 0.505, 0.785, 0.905, 0.835, 0.5, 0.155, 0.1, 0.275, 0.535, 0.685, 0.885, 0.75, 0.485, 0.255, 0.185, 0.3, 0.48, 0.725, 0.71, 0.725, 0.49, 0.305, 0.27]
+  yerr: [0.007, 0.022, 0.035, 0.029, 0.021, 0.026, 0.035, 0.026, 0.021, 0.032, 0.035, 0.033, 0.023, 0.031, 0.035, 0.031, 0.027, 0.032, 0.035, 0.032, 0.032, 0.032, 0.035, 0.033, 0.031]
+
+prompts:
+  - question: The drive is on resonance with Ω = π rad/µs. Where is the arrow after 1 µs?
+    set: { Omega: 3.14, Delta: 0, T1: 100, T2: 100 }
+    options:
+      - At the north pole, fully excited.
+      - On the equator.
+      - Back at the south pole.
+    answer: 0
+    explain: >-
+      The arrow turns at Ω, so after t = π/Ω = 1 µs it has turned by half a circle. This is a π pulse, the quantum NOT gate.
+      After 2 µs it is back at the ground state.
+  - question: You detune the drive by Δ = Ω. How high does the arrow climb?
+    set: { Delta: 3.14, Omega: 3.14, T1: 100, T2: 100 }
+    options:
+      - All the way to the top.
+      - Only halfway, to P_e = 0.5, and it turns faster.
+      - It does not move.
+    answer: 1
+    explain: >-
+      The turning axis tilts by 45°. The arrow traces a cone and reaches at most Ω²/Ω'² = 1/2. It turns √2 times faster.
+      Scanning Δ maps the line shape in the model panel.
+  - question: You shorten the dephasing time to T₂ = 2 µs. What happens to the arrow?
+    set: { T2: 2, T1: 50, Omega: 3.14, Delta: 0 }
+    options:
+      - It keeps its length and keeps turning.
+      - It shrinks toward the center, and P_e settles near 1/2.
+      - It jumps to the north pole.
+    answer: 1
+    explain: >-
+      Dephasing scrambles the phase, so the arrow shortens. A short arrow is a mixed state, which holds less quantum information.
+      Quantum sensors must measure before T₂ runs out.
+
+checks:
+  - { name: "On resonance the average excitation is 1/2", curve: lineshape, at: { Delta: 0 }, expect: 0.5, tol: 1e-12 }
+  - { name: "At Δ = Ω the average excitation is 1/4", curve: lineshape, at: { Delta: 3.14, Omega: 3.14 }, expect: 0.25, tol: 1e-12 }
+  - { name: "A π pulse at Ω = π rad/µs lasts 1 µs", expr: t_pi, at: { Omega: 3.141592653589793 }, expect: 1, tol: 1e-12 }
+
+sonify:
+  label: Pitch follows the excited-state probability
+  expr: Pe
+  range: [0, 1]
+  hz: [220, 660]

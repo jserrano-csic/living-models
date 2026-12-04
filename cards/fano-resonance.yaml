@@ -1,0 +1,137 @@
+schema: living-models/card@0.1
+id: fano-resonance
+title: Fano resonance from a bright and a dark mode
+discipline: [plasmonics, nanophotonics, physics]
+level: graduate
+license: CC-BY-SA-4.0
+authors:
+  - name: Jorge Serrano Gutiérrez
+    affiliation: IMB-CNM (CSIC)
+summary: >-
+  Light drives a broad, bright plasmon. Nearby sits a narrow dark mode that light cannot reach directly. The two modes pull on
+  each other. Near the dark mode's frequency, the dark mode pushes back on the bright one and nearly stops it. A sharp, asymmetric
+  dip appears inside the broad peak.
+
+parameters:
+  - { id: wb,    label: Bright-mode frequency,  symbol: ω_b, unit: rad/fs, min: 2.3,   max: 2.7,  default: 2.5,  step: 0.01 }
+  - { id: gb,    label: Bright-mode damping,    symbol: γ_b, unit: 1/fs,   min: 0.1,   max: 0.5,  default: 0.3,  step: 0.01 }
+  - { id: wd,    label: Dark-mode frequency,    symbol: ω_d, unit: rad/fs, min: 2.2,   max: 2.8,  default: 2.5,  step: 0.01 }
+  - { id: gd,    label: Dark-mode damping,      symbol: γ_d, unit: 1/fs,   min: 0.005, max: 0.15, default: 0.02, step: 0.005 }
+  - { id: g,     label: Coupling,               symbol: g,   unit: rad²/fs², min: 0,   max: 0.6,  default: 0.15, step: 0.01 }
+  - { id: omega, label: Light frequency,        symbol: ω,   unit: rad/fs, min: 2.0,   max: 3.0,  default: 2.5,  step: 0.01 }
+
+mechanism:
+  type: ode
+  description: >-
+    Two oscillators joined by a spring. Light pushes only the bright one (blue). The dark one (red) moves only through the coupling.
+    Run long enough for the dark mode's slow start to settle.
+  state:
+    - { id: xb, label: Bright mode, unit: a.u.,    initial: "0", rate: vb, color: "#0072B2" }
+    - { id: vb, label: Bright velocity, unit: a.u./fs, initial: "0", rate: "-wb^2*xb - gb*vb + g*xd + cos(omega*t)" }
+    - { id: xd, label: Dark mode, unit: a.u.,      initial: "0", rate: vd, color: "#D55E00" }
+    - { id: vd, label: Dark velocity, unit: a.u./fs, initial: "0", rate: "-wd^2*xd - gd*vd + g*xb" }
+  render:
+    kind: chain
+    count: 2
+    disp: "ifelse(n == 0, xb, xd)"
+    class: n
+    scale: "6"
+    transverse: true
+    classes:
+      - { label: "Bright mode (driven by light)", color: "#0072B2", size: 16 }
+      - { label: "Dark mode (not driven)", color: "#D55E00", size: 13 }
+    caption: "Light pushes only the blue mode. The red mode responds through the coupling."
+
+observables:
+  - { id: amp_b, label: Bright-mode amplitude, unit: a.u., kind: expr, expr: "sqrt(xb^2 + (vb/omega)^2)", color: "#0072B2" }
+  - { id: amp_d, label: Dark-mode amplitude,   unit: a.u., kind: expr, expr: "sqrt(xd^2 + (vd/omega)^2)", color: "#D55E00" }
+
+model:
+  equation:
+    lhs: "d²x_b/dt² ="
+    terms:
+      - text: "−ω_b² x_b − γ_b dx_b/dt"
+        meaning: The bright plasmon alone, a broad resonance because radiation and gold drain it fast.
+        params: [wb, gb]
+      - text: "+ g x_d"
+        meaning: The pull of the dark mode. Near ω_d the dark mode moves out of phase and cancels the light's push.
+        params: [g, wd, gd]
+      - text: "+ cos ωt"
+        meaning: The light field. It reaches only the bright mode.
+        params: [omega]
+  where:
+    _ad: "wd^2 - omega^2"
+    _bd: "gd*omega"
+    _den: "_ad^2 + _bd^2"
+    R: "wb^2 - omega^2 - g^2*_ad/_den"
+    I: "gb*omega + g^2*_bd/_den"
+    amp_ss: "1/sqrt(R^2 + I^2)"
+    ph: "atan2(I, R)"
+  timeseries:
+    - of: xb
+      expr: "amp_ss*cos(omega*t - ph)"
+  curves:
+    - id: fano
+      label: Bright-mode amplitude against light frequency
+      x: { id: omega, label: "Light frequency ω (rad/fs)", min: 2.0, max: 3.0, current: omega }
+      ylabel: "Amplitude (a.u.)"
+      y: "1/sqrt((wb^2 - omega^2 - g^2*(wd^2 - omega^2)/((wd^2 - omega^2)^2 + (gd*omega)^2))^2 + (gb*omega + g^2*gd*omega/((wd^2 - omega^2)^2 + (gd*omega)^2))^2)"
+      observable: amp_b
+      overlays:
+        - { label: Bright mode alone, y: "1/sqrt((wb^2 - omega^2)^2 + (gb*omega)^2)", color: "#59636e" }
+
+views:
+  timeseries: { series: [xb, xd], window: 200, tunit: fs, ylabel: "Displacement (a.u.)" }
+
+data:
+  source: Synthetic spectrum of a bright mode with a Fano dip (ω_d = 2.45 rad/fs, g = 0.25, 3 % noise). Replace it with your own spectrum.
+  synthetic: true
+  xvar: omega
+  xlabel: "Light frequency ω (rad/fs)"
+  ylabel: "Amplitude (a.u.)"
+  fit: "1/sqrt((wb^2 - omega^2 - g^2*(wd^2 - omega^2)/((wd^2 - omega^2)^2 + (gd*omega)^2))^2 + (gb*omega + g^2*gd*omega/((wd^2 - omega^2)^2 + (gd*omega)^2))^2)"
+  x: [2.0, 2.05, 2.1, 2.15, 2.2, 2.25, 2.3, 2.35, 2.4, 2.45, 2.5, 2.55, 2.6, 2.65, 2.7, 2.75, 2.8, 2.85, 2.9, 2.95, 3.0]
+  y: [0.443, 0.477, 0.538, 0.594, 0.664, 0.766, 0.881, 1.077, 1.225, 0.493, 1.253, 1.274, 1.082, 0.917, 0.704, 0.677, 0.54, 0.499, 0.422, 0.382, 0.339]
+  yerr: [0.023, 0.024, 0.026, 0.028, 0.03, 0.033, 0.037, 0.042, 0.047, 0.025, 0.046, 0.048, 0.044, 0.038, 0.033, 0.03, 0.027, 0.025, 0.023, 0.022, 0.02]
+
+prompts:
+  - question: You switch the coupling off (g = 0). What happens to the dip?
+    set: { g: 0, omega: 2.5, wb: 2.5, gb: 0.3, wd: 2.5, gd: 0.02 }
+    options:
+      - It deepens.
+      - It disappears, and the bright mode shows a plain broad peak.
+      - It moves.
+    answer: 1
+    explain: >-
+      Without coupling the dark mode never moves, and the bright mode is an ordinary damped oscillator. The black curve falls onto the grey one.
+  - question: You tune the light exactly to the dark mode (ω = ω_d = 2.5). Which mode moves most once the run settles?
+    set: { omega: 2.5, g: 0.15, wb: 2.5, gb: 0.3, wd: 2.5, gd: 0.02 }
+    options:
+      - The bright mode, because only it feels the light.
+      - The dark mode. The bright mode almost stops.
+      - Neither.
+    answer: 1
+    explain: >-
+      At ω_d the dark mode oscillates strongly and pushes against the light's force on the bright mode. The two pushes cancel.
+      Energy flows into the dark mode, which loses it only slowly. Stronger coupling gives a wider dip.
+  - question: You make the dark mode five times lossier (γ_d from 0.02 to 0.1). What happens to the dip?
+    set: { gd: 0.1, g: 0.15, omega: 2.5, wb: 2.5, gb: 0.3, wd: 2.5 }
+    options:
+      - It becomes shallower and broader.
+      - It becomes deeper and sharper.
+      - Nothing changes.
+    answer: 0
+    explain: >-
+      A lossy dark mode cannot build up a strong enough motion to cancel the light's push. The cancellation weakens, and the dip fills in.
+      Sharp Fano dips need dark modes with low losses, which makes them sensitive to small changes in their surroundings.
+
+checks:
+  - { name: "Without coupling the peak is 1/(γ_b ω_b)", curve: fano, at: { g: 0, omega: 2.5 }, expect: "1/(gb*wb)", tol: 1e-12 }
+  - { name: "At ω_d the dip depth follows the coupling", curve: fano, at: { omega: 2.5, wd: 2.5, wb: 2.5, g: 0.15, gd: 0.02, gb: 0.3 }, expect: "1/(0.3*2.5 + 0.15^2/(0.02*2.5))", tol: 1e-12 }
+  - { name: "Steady-state amplitude matches the curve", expr: amp_ss, at: { omega: 2.3 }, expect: "1/sqrt((2.5^2 - 2.3^2 - 0.15^2*(2.5^2 - 2.3^2)/((2.5^2 - 2.3^2)^2 + (0.02*2.3)^2))^2 + (0.3*2.3 + 0.15^2*0.02*2.3/((2.5^2 - 2.3^2)^2 + (0.02*2.3)^2))^2)", tol: 1e-12 }
+
+sonify:
+  label: Pitch follows the bright mode
+  expr: "xb*2"
+  range: [-1, 1]
+  hz: [220, 660]

@@ -7,7 +7,7 @@ Three mechanism types cover many concepts. `reactions` handles anything that cou
 | File | Role |
 |---|---|
 | `src/sim.js` | Simulation classes. No drawing code. |
-| `src/render.js` | Views: `ParticleView`, `SpringView`, `BowtieView`, `ScatterView`, and `BucketsView`. Each draws one mechanism on a canvas. |
+| `src/render.js` | Views: `ParticleView`, `SpringView`, `BowtieView`, `ChainView`, `BlochView`, `ScatterView`, and `BucketsView`. Each draws one mechanism on a canvas. |
 | `src/app.js` | The page. It links the simulation, the view, and the panels. |
 | `schema/card.schema.json` | The card format. |
 | `src/validate.js` | Checks of meaning that the schema cannot express. |

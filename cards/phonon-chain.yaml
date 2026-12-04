@@ -1,0 +1,136 @@
+schema: living-models/card@0.1
+id: phonon-chain
+title: Phonons in a chain of two kinds of atoms
+discipline: [solid-state physics, phonons, materials]
+level: undergraduate
+license: CC-BY-SA-4.0
+authors:
+  - name: Jorge Serrano Gutiérrez
+    affiliation: IMB-CNM (CSIC)
+summary: >-
+  A crystal with two atoms per cell, such as silicon carbide, vibrates in waves called phonons. In acoustic waves, neighbors move
+  together, as in sound. In optical waves, neighbors move against each other, and light can couple to them. Between the two
+  branches lies a gap where no wave can travel. The masses and the bond stiffness set every frequency.
+
+parameters:
+  - { id: K,      label: Bond stiffness,      symbol: K,   unit: N/m, min: 50, max: 300, default: 157,   step: 1 }
+  - { id: m1,     label: Heavy-atom mass,     symbol: m_1, unit: amu, min: 10, max: 80,  default: 28.09, step: 0.01 }
+  - { id: m2,     label: Light-atom mass,     symbol: m_2, unit: amu, min: 1,  max: 40,  default: 12,    step: 0.01 }
+  - { id: q,      label: "Wavevector (in units of π/a)", symbol: q, unit: π/a, min: 0, max: 1, default: 0.3, step: 0.01 }
+  - { id: branch, label: "Branch: −1 acoustic, +1 optical", symbol: s, unit: "1", min: -1, max: 1, default: -1, step: 2, integer: true }
+
+mechanism:
+  type: ode
+  description: >-
+    The chain shows one normal mode at the chosen wavevector and branch. Real atoms in this chain move along it.
+    The picture draws their motion sideways so the wave is easier to see. One picosecond passes in a few seconds.
+  state:
+    - { id: u, label: "Phase (cosine)", unit: "1",    initial: "1", rate: v }
+    - { id: v, label: "Phase (rate)",   unit: "1/ps", initial: "0", rate: "-w^2*u" }
+  render:
+    kind: chain
+    count: 20
+    disp: "ifelse(n - 2*floor(n/2) == 0, _A1, _B1)*(cos(pi*q*(floor(n/2) + (n - 2*floor(n/2))/2))*u - sin(pi*q*(floor(n/2) + (n - 2*floor(n/2))/2))*v/w)"
+    class: "n - 2*floor(n/2)"
+    scale: "1"
+    transverse: true
+    classes:
+      - { label: "Heavy atom (m₁)", color: "#0072B2", size: 11 }
+      - { label: "Light atom (m₂)", color: "#D55E00", size: 8 }
+    caption: "Longitudinal motion drawn sideways for clarity."
+
+observables:
+  - { id: f_meas,  label: Measured frequency, unit: 1/ps, kind: frequency, of: u, color: "#D55E00" }
+  - { id: nu_meas, label: Measured wavenumber, unit: cm⁻¹, kind: expr, expr: "f_meas/0.0299792458", color: "#D55E00" }
+
+model:
+  equation:
+    lhs: "ω² ="
+    terms:
+      - text: "K(1/m₁ + 1/m₂)"
+        meaning: The center of the two branches. Stiffer bonds and lighter atoms vibrate faster.
+        params: [K, m1, m2]
+      - text: "± K[(1/m₁ + 1/m₂)² − 4 sin²(qa/2)/m₁m₂]^{1/2}"
+        meaning: The split into two branches. The minus sign gives the acoustic branch, the plus sign the optical branch. At the zone edge, q = π/a, the gap opens between √(2K/m₁) and √(2K/m₂).
+        params: [q, branch]
+  where:
+    _sm: "1/m1 + 1/m2"
+    _wq2: "24.54^2*K*(_sm + branch*sqrt(max(0, _sm^2 - 4*sin(pi*q/2)^2/(m1*m2))))"
+    w: "sqrt(max(_wq2, 1e-6))"
+    nu_cm: "w/(2*pi*0.0299792458)"
+    _W: "w^2/24.54^2"
+    _p1: "2*K - m2*_W"
+    _p2: "2*K*cos(pi*q/2)"
+    _s2: "2*K - m1*_W"
+    _use1: "abs(_p1) + abs(_p2) >= abs(_p2) + abs(_s2)"
+    _Araw: "ifelse(_use1, _p1, _p2)"
+    _Braw: "ifelse(_use1, _p2, _s2)"
+    _A1: "_Araw/max(abs(_Araw), abs(_Braw))"
+    _B1: "_Braw/max(abs(_Araw), abs(_Braw))"
+    gap_low: "24.54*sqrt(2*K/max(m1, m2))/(2*pi*0.0299792458)"
+    gap_high: "24.54*sqrt(2*K/min(m1, m2))/(2*pi*0.0299792458)"
+  curves:
+    - id: dispersion
+      label: Dispersion of the two branches
+      x: { id: q, label: "Wavevector q (π/a)", min: 0, max: 1, current: q }
+      ylabel: "Wavenumber (cm⁻¹)"
+      y: "24.54*sqrt(max(0, K*(_sm - sqrt(max(0, _sm^2 - 4*sin(pi*q/2)^2/(m1*m2))))))/(2*pi*0.0299792458)"
+      observable: nu_meas
+      overlays:
+        - { label: Optical branch, y: "24.54*sqrt(K*(_sm + sqrt(max(0, _sm^2 - 4*sin(pi*q/2)^2/(m1*m2)))))/(2*pi*0.0299792458)", color: "#D55E00" }
+
+views:
+  timeseries: { series: [u], window: 2, tunit: ps, ylabel: "Phase of the wave" }
+
+data:
+  source: Synthetic optical-branch points, as inelastic X-ray scattering might measure them (K = 150 N/m, masses of Si and ¹²C, noise 5 cm⁻¹). Replace them with your own.
+  synthetic: true
+  xvar: q
+  xlabel: "Wavevector q (π/a)"
+  ylabel: "Wavenumber (cm⁻¹)"
+  fit: "24.54*sqrt(K*(1/m1 + 1/m2 + sqrt(max(0, (1/m1 + 1/m2)^2 - 4*sin(pi*q/2)^2/(m1*m2)))))/(2*pi*0.0299792458)"
+  x: [0.0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1.0]
+  y: [779.0, 778.1, 765.2, 752.0, 729.2, 709.0, 677.9, 664.1, 653.0]
+  yerr: [5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0]
+
+prompts:
+  - question: Switch to the optical branch at q = 0. How do neighboring atoms move?
+    set: { branch: 1, q: 0, K: 157, m1: 28.09, m2: 12 }
+    options:
+      - Together, in the same direction.
+      - Against each other. The light atom moves more.
+      - Only the heavy atoms move.
+    answer: 1
+    explain: >-
+      In the optical mode at q = 0 the two sublattices move against each other, and the center of mass stays put.
+      The light atom moves m₁/m₂ ≈ 2.3 times farther. Opposite charges moving apart make an oscillating dipole, which light can drive.
+  - question: Replace carbon-12 by carbon-13 (m₂ from 12 to 13 amu). What happens to the optical phonon at q = 0?
+    set: { m2: 13, branch: 1, q: 0, K: 157, m1: 28.09 }
+    options:
+      - It rises by about 20 cm⁻¹.
+      - It falls by about 20 cm⁻¹.
+      - It does not change, since the bonds are the same.
+    answer: 1
+    explain: >-
+      The bonds stay the same, but the heavier carbon slows the vibration. The line moves from about 796 to about 774 cm⁻¹.
+      Isotope engineering tunes phonons without changing the chemistry.
+  - question: Make the two masses nearly equal (m₂ = 28). What happens to the gap between the branches?
+    set: { m2: 28, m1: 28.09, branch: -1, q: 1, K: 157 }
+    options:
+      - It widens.
+      - It almost closes.
+      - It stays the same.
+    answer: 1
+    explain: >-
+      The gap runs from √(2K/m₁) to √(2K/m₂). Equal masses make the two values meet. A chain of identical atoms has only one branch.
+
+checks:
+  - { name: "Optical phonon of SiC-like chain at q = 0 is 796 cm⁻¹", expr: nu_cm, at: { q: 0, branch: 1 }, expect: "24.54*sqrt(2*157*(1/28.09 + 1/12))/(2*pi*0.0299792458)", tol: 1e-9 }
+  - { name: "Acoustic branch starts at zero", curve: dispersion, at: { q: 0 }, expect: 0, tol: 1e-6 }
+  - { name: "Acoustic zone edge is √(2K/m_heavy)", curve: dispersion, at: { q: 1 }, expect: gap_low, tol: 1e-6 }
+
+sonify:
+  label: Pitch follows the phase of the wave
+  expr: u
+  range: [-1, 1]
+  hz: [220, 660]

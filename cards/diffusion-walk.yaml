@@ -1,0 +1,136 @@
+schema: living-models/card@0.1
+id: diffusion-walk
+title: Diffusion as a random walk
+discipline: [physics, biology, chemistry]
+level: undergraduate
+license: CC-BY-SA-4.0
+authors:
+  - name: Jorge Serrano Gutiérrez
+    affiliation: IMB-CNM (CSIC)
+summary: >-
+  A molecule in water is jostled by its neighbors and steps in random directions. Its steps cancel more often than they add.
+  After N steps it has gone only about √N steps from its start. This is why diffusion is fast over a micrometer and slow over a
+  centimeter, and why a biomarker can take a long time to find a small sensor.
+
+parameters:
+  - { id: N,   label: Steps per walk, symbol: N,   unit: steps, min: 1,   max: 400, default: 100, step: 1, integer: true }
+  - { id: l,   label: Step length,    symbol: ℓ,   unit: µm,    min: 0.1, max: 2,   default: 1,   step: 0.05 }
+  - { id: tau, label: Time per step,  symbol: τ,   unit: ms,    min: 0.1, max: 10,  default: 1,   step: 0.1 }
+
+mechanism:
+  type: sampler
+  description: >-
+    Each dot is where one walker ends after N steps. In every step it moves ℓ left or right and ℓ up or down, each with probability one half.
+    All walkers start at the center.
+  rate: "40"
+  max_samples: 1500
+  variables:
+    - { id: kx, expr: "binom(N, 0.5)" }
+    - { id: ky, expr: "binom(N, 0.5)" }
+    - { id: x,  label: Final x, unit: µm, expr: "l*(2*kx - N)" }
+    - { id: y,  label: Final y, unit: µm, expr: "l*(2*ky - N)" }
+    - { id: r2, label: Squared distance, unit: µm², expr: "x^2 + y^2" }
+  render:
+    kind: scatter
+    equal: true
+    x: x
+    y: y
+    xrange: [-60, 60]
+    yrange: [-60, 60]
+    xlabel: "x (µm)"
+    ylabel: "y (µm)"
+    circle: { r: "l*sqrt(2*N)", label: "Root-mean-square distance" }
+    classes: [ { label: End of one walk, color: "#0072B2" } ]
+    keep: 500
+
+observables:
+  - { id: msd,    label: Mean squared distance, unit: µm², kind: sample, of: r2, stat: mean, last: 1200, color: "#0072B2" }
+  - { id: rms,    label: Root-mean-square distance, unit: µm, kind: expr, expr: "sqrt(msd)", color: "#0072B2" }
+  - { id: D_meas, label: Measured diffusion constant, unit: µm²/ms, kind: expr, expr: "msd/(4*N*tau)", color: "#009E73" }
+
+model:
+  equation:
+    lhs: "⟨r²⟩ ="
+    terms:
+      - text: "2Nℓ²"
+        meaning: Steps point at random, so their cross terms average to zero. Squared distances add, and the mean squared distance grows in step with N.
+        params: [N, l]
+      - text: "= 4Dt"
+        meaning: "With one step every τ, the time is t = Nτ and the diffusion constant is D = ℓ²/2τ. Distance grows only as √t."
+        params: [tau]
+  where:
+    D: "l^2/(2*tau)"
+    t_walk: "N*tau"
+    rms_model: "l*sqrt(2*N)"
+  timeseries:
+    - { of: rms, expr: rms_model }
+  curves:
+    - id: spread
+      label: Distance against number of steps
+      x: { id: N, label: "Steps N", min: 1, max: 400, current: N }
+      ylabel: "Root-mean-square distance (µm)"
+      y: "l*sqrt(2*N)"
+      observable: rms
+
+views:
+  timeseries: { series: [rms], window: 40, tunit: s, ylabel: "Root-mean-square distance (µm)" }
+  histogram:
+    title: Final x of recent walkers
+    value: x
+    min: -60
+    max: 60
+    bins: 30
+    xlabel: "x (µm)"
+    models:
+      - { label: Gaussian with spread ℓ√N, density: "exp(-x^2/(2*l^2*N))/sqrt(2*pi*l^2*N)" }
+
+data:
+  source: Synthetic particle tracking of 200 walkers per point (step length 1.2 µm). Replace it with your own tracking data.
+  synthetic: true
+  xvar: N
+  xlabel: "Steps N"
+  ylabel: "Root-mean-square distance (µm)"
+  fit: "l*sqrt(2*N)"
+  x: [1.0, 5.0, 10.0, 20.0, 50.0, 100.0, 200.0, 400.0]
+  y: [1.7, 3.94, 5.69, 6.87, 11.5, 16.16, 23.92, 34.0]
+  yerr: [0.08, 0.2, 0.28, 0.34, 0.58, 0.81, 1.2, 1.7]
+
+prompts:
+  - question: You quadruple the steps, from 100 to 400. How far do the walkers spread?
+    set: { N: 400, l: 1, tau: 1 }
+    options:
+      - Four times as far.
+      - Twice as far.
+      - The same distance.
+    answer: 1
+    explain: >-
+      The spread grows as √N. The circle grows from about 14 µm to about 28 µm. A walker that marched straight would have gone 400 µm.
+  - question: A biomarker must reach a hot spot four times farther away. How much longer does diffusion take?
+    options:
+      - Four times longer.
+      - Sixteen times longer.
+      - Twice as long.
+    answer: 1
+    explain: >-
+      Time grows as the square of the distance, t = r²/4D. Four times the distance takes sixteen times the time.
+      This is why sensors mix the sample, or bring it to the hot spot in narrow channels.
+  - question: You halve the step length, as in a more viscous liquid. What happens to the diffusion constant?
+    set: { l: 0.5, N: 100, tau: 1 }
+    options:
+      - It halves.
+      - It falls to a quarter.
+      - It stays the same.
+    answer: 1
+    explain: >-
+      D = ℓ²/2τ. Half the step length gives a quarter of the diffusion constant. Watch the green readout.
+
+checks:
+  - { name: "100 steps of 1 µm reach 14.1 µm rms", curve: spread, at: { N: 100 }, expect: "sqrt(200)", tol: 1e-12 }
+  - { name: "D = ℓ²/2τ", expr: D, at: { l: 1, tau: 1 }, expect: 0.5, tol: 1e-12 }
+  - { name: "Mean squared distance equals 4Dt", expr: "rms_model^2", expect: "4*D*t_walk", tol: 1e-9 }
+
+sonify:
+  label: Pitch follows the root-mean-square distance
+  expr: rms
+  range: [0, 60]
+  hz: [180, 720]

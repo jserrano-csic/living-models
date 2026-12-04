@@ -2,6 +2,14 @@
 
 This project follows [Semantic Versioning](https://semver.org). Before version 1.0, a minor release may change the card format.
 
+## 0.4.0 (2026-12-04)
+
+- Eight cards: SERS hot spots and reproducibility, Raman linewidth and phonon lifetime, SRS versus CARS, the photon budget of a living sample, Fano resonance, phonons in a diatomic chain, a qubit on the Bloch sphere, and diffusion as a random walk.
+- Two renderers for the `ode` type: `chain` (masses joined by springs) and `bloch` (the Bloch sphere).
+- State variables may set their trace color. Helper quantities whose names start with `_` stay off the readout.
+- Panel descriptions accept subscripts and superscripts.
+- 57 tests in all.
+
 ## 0.3.0 (2026-12-04)
 
 - Five cards on quantum sensing and diagnosis: the bowtie as two coupled plasmons, photon shot noise, squeezed light in phase space, the quantum limits of phase measurement, and ROC analysis with predictive value.

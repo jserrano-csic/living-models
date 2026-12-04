@@ -1,0 +1,135 @@
+schema: living-models/card@0.1
+id: srs-vs-cars
+title: Coherent Raman signals compared (SRS and CARS)
+discipline: [spectroscopy, nonlinear optics, biophotonics]
+level: graduate
+license: CC-BY-SA-4.0
+authors:
+  - name: Jorge Serrano Gutiérrez
+    affiliation: IMB-CNM (CSIC)
+summary: >-
+  Two coherent Raman methods probe the same vibration. CARS detects new light, and its intensity grows as the square of the
+  number of molecules. A non-resonant background from the medium adds to it and distorts the line. SRS detects a change in a laser beam.
+  It grows in step with the number of molecules and carries no non-resonant background.
+
+parameters:
+  - { id: nbar,  label: Mean molecules in the focus,  symbol: N̄,   unit: molecules, min: 2,   max: 40, default: 10, step: 1 }
+  - { id: B,     label: Non-resonant background,      symbol: "χ_{NR}", unit: "per molecule", min: 0, max: 20, default: 5,  step: 0.5 }
+  - { id: Delta, label: Detuning from the vibration,  symbol: Δ,    unit: cm⁻¹, min: -30, max: 30, default: 0,  step: 0.5 }
+  - { id: Gw,    label: Half width of the Raman line, symbol: Γ,    unit: cm⁻¹, min: 2,   max: 10, default: 5,  step: 0.5 }
+
+mechanism:
+  type: sampler
+  description: >-
+    Each dot is one measurement of a focal volume. The number of molecules in it varies at random around N̄.
+    Blue dots use SRS, red squares use CARS. Each signal is divided by its value at N̄, so both start from the same point.
+  rate: "40"
+  max_samples: 1500
+  variables:
+    - { id: tech, label: "Method (0 SRS, 1 CARS)", expr: "bern(0.5)" }
+    - { id: n,    label: Molecules in focus, expr: "poisson(nbar)" }
+    - { id: srs,  expr: "n*_ImX/(nbar*_ImX)" }
+    - { id: cars, expr: "((n*_ReX + B)^2 + (n*_ImX)^2)/((nbar*_ReX + B)^2 + (nbar*_ImX)^2)" }
+    - { id: sig,  label: Relative signal, expr: "ifelse(tech, cars, srs) + 0.02*gauss()" }
+  render:
+    kind: scatter
+    x: "n/nbar"
+    y: sig
+    xrange: [0, 2.5]
+    yrange: [0, 5]
+    xlabel: "Molecules in the focus, relative to the mean"
+    ylabel: "Signal, relative to the mean"
+    color_by: tech
+    classes:
+      - { label: SRS, color: "#0072B2" }
+      - { label: CARS, color: "#D55E00" }
+    keep: 600
+
+observables:
+  - { id: srs_sd,  label: Relative spread of SRS,  unit: "1", kind: sample, of: sig, where: "1 - tech", stat: sd, last: 1200, color: "#0072B2" }
+  - { id: cars_sd, label: Relative spread of CARS, unit: "1", kind: sample, of: sig, where: tech, stat: sd, last: 1200, color: "#D55E00" }
+
+model:
+  equation:
+    lhs: "I_{CARS} ∝"
+    terms:
+      - text: "|N χ_R"
+        meaning: Each molecule adds its field in phase with the others. N molecules give N times the field and N² times the intensity.
+        params: [nbar]
+      - text: "+ χ_{NR}|²"
+        meaning: The medium, water or gold, adds a non-resonant field. It interferes with the Raman field and distorts the line shape.
+        params: [B]
+      - text: "vs  I_{SRS} ∝ N Im χ_R"
+        meaning: SRS reads only the resonant, imaginary part. It grows in step with N, which makes it easy to turn into a concentration.
+        params: [Gw, Delta]
+  where:
+    _ReX: "Gw*Delta/(Delta^2 + Gw^2)"
+    _ImX: "Gw^2/(Delta^2 + Gw^2)"
+    bg_share: "B^2/((nbar*_ReX + B)^2 + (nbar*_ImX)^2)"
+  timeseries:
+    - { of: srs_sd, expr: "1/sqrt(nbar)" }
+  curves:
+    - id: spectra
+      label: Spectra across the vibration
+      x: { id: dd, label: "Detuning Δ (cm⁻¹)", min: -30, max: 30, current: Delta }
+      ylabel: "Signal (relative to the CARS peak)"
+      y: "Gw^2/(dd^2 + Gw^2)"
+      overlays:
+        - { label: CARS, y: "((nbar*Gw*dd/(dd^2 + Gw^2) + B)^2 + (nbar*Gw^2/(dd^2 + Gw^2))^2)/(B^2 + nbar^2)", color: "#D55E00" }
+        - { label: Non-resonant background, y: "B^2/(B^2 + nbar^2)", color: "#59636e" }
+
+views:
+  timeseries: { series: [srs_sd, cars_sd], window: 40, tunit: s, ylabel: "Relative spread" }
+
+data:
+  source: Synthetic CARS signals at the line center (one molecule's field set to 1, background 2, 5 % noise). Replace them with your own.
+  synthetic: true
+  xvar: n
+  xlabel: "Molecules in the focus"
+  ylabel: "CARS signal (a.u.)"
+  fit: "B^2 + n^2"
+  x: [0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0]
+  y: [4.02, 4.72, 7.72, 13.21, 20.7, 30.74, 38.18, 65.65, 109.41]
+  yerr: [0.2, 0.25, 0.4, 0.65, 1.0, 1.45, 2.0, 3.4, 5.2]
+
+prompts:
+  - question: Remove the background (χ_{NR} = 0) and look at the dots. How do the two signals grow with the molecules?
+    set: { B: 0, nbar: 10, Delta: 0, Gw: 5 }
+    options:
+      - Both grow in step with the molecules.
+      - SRS grows in step. CARS grows as the square.
+      - CARS grows in step. SRS grows as the square.
+    answer: 1
+    explain: >-
+      Blue dots lie on a straight line, red squares on a parabola. CARS also doubles the relative spread, from about 0.32 to about 0.63.
+  - question: Raise the background to χ_{NR} = 20 per molecule. What happens to the CARS dots?
+    set: { B: 20, nbar: 10, Delta: 0, Gw: 5 }
+    options:
+      - They curve upward more steeply.
+      - They flatten. The background swamps the Raman part.
+      - Nothing changes.
+    answer: 1
+    explain: >-
+      Most of the CARS light now comes from the background, here 80 % at the line center. The signal hardly depends on the molecules,
+      so it says little about concentration. SRS ignores the background entirely.
+  - question: Tune the lasers to Δ = −8 cm⁻¹, below the vibration. Look at the CARS spectrum. What do you see?
+    set: { Delta: -8, B: 5, nbar: 10, Gw: 5 }
+    options:
+      - A symmetric peak, like SRS.
+      - A dip below the background on one side of the peak.
+      - A flat line.
+    answer: 1
+    explain: >-
+      On one side, the Raman field points against the background field and cancels part of it. The line becomes asymmetric and
+      its peak shifts. SRS keeps a clean Lorentzian shape centered on the vibration.
+
+checks:
+  - { name: "SRS falls to half at Δ = Γ", curve: spectra, at: { dd: 5, Gw: 5 }, expect: 0.5, tol: 1e-12 }
+  - { name: "CARS is 1 at the line center", expr: "((nbar*_ReX + B)^2 + (nbar*_ImX)^2)/(B^2 + nbar^2)", at: { Delta: 0 }, expect: 1, tol: 1e-12 }
+  - { name: "Background share at χ_{NR} = 20, N = 10 is 80 %", expr: bg_share, at: { B: 20, nbar: 10, Delta: 0 }, expect: 0.8, tol: 1e-12 }
+
+sonify:
+  label: Pitch follows the latest relative signal
+  expr: sig
+  range: [0, 3]
+  hz: [180, 720]

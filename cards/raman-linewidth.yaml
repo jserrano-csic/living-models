@@ -1,0 +1,133 @@
+schema: living-models/card@0.1
+id: raman-linewidth
+title: Raman linewidth and phonon lifetime
+discipline: [solid-state physics, spectroscopy, phonons]
+level: graduate
+license: CC-BY-SA-4.0
+authors:
+  - name: Jorge Serrano Gutiérrez
+    affiliation: IMB-CNM (CSIC)
+summary: >-
+  A short laser pulse sets the atoms of a crystal ringing in one optical phonon mode. The ringing fades because the phonon
+  decays into two lower-energy phonons, an anharmonic process. A short lifetime in time means a broad line in the Raman spectrum.
+  Heat speeds the decay, so lines broaden as the crystal warms.
+
+parameters:
+  - { id: nu0,    label: Phonon wavenumber,          symbol: ν̃₀,  unit: cm⁻¹, min: 100, max: 1000, default: 521, step: 1 }
+  - { id: Gamma0, label: Linewidth at absolute zero, symbol: Γ_0,  unit: cm⁻¹, min: 0.5, max: 5,    default: 1,   step: 0.1 }
+  - { id: T,      label: Temperature,                symbol: T,    unit: K,    min: 4,   max: 800,  default: 300, step: 1 }
+
+mechanism:
+  type: ode
+  description: >-
+    The mass on the spring stands for the atoms of the mode. Anharmonic decay acts as damping. One femtosecond of simulated time
+    passes in a fraction of a second, so each swing lasts tens of femtoseconds.
+  state:
+    - { id: x, label: Phonon displacement, unit: a.u.,    initial: "1", rate: v }
+    - { id: v, label: Phonon velocity,     unit: a.u./fs, initial: "0", rate: "-w0^2*x - gam*v" }
+  render:
+    kind: spring
+    position: x
+    scale: "1"
+    draggable: false
+    forces:
+      - { label: "Restoring force of the bonds", expr: "-w0^2*x", color: "#0072B2" }
+      - { label: "Anharmonic decay",             expr: "-gam*v",  color: "#D55E00" }
+
+observables:
+  - { id: gam_meas, label: Measured energy decay rate, unit: 1/fs, kind: expr, expr: "-ln(max(1e-300, (v^2 + w0^2*x^2)/w0^2))/max(t, 1)", color: "#D55E00" }
+  - { id: Gam_meas, label: Measured linewidth,         unit: cm⁻¹, kind: expr, expr: "gam_meas/(2*pi*_c_cm_fs)", color: "#D55E00" }
+  - { id: half,     label: Half maximum,               unit: "1",  kind: expr, expr: "0.5", color: "#D55E00" }
+  - { id: hw_meas,  label: Measured half width,        unit: cm⁻¹, kind: expr, expr: "Gam_meas/2", color: "#D55E00" }
+
+model:
+  equation:
+    lhs: "Γ(T) ="
+    terms:
+      - text: "Γ_0"
+        meaning: The linewidth at absolute zero. Even then the phonon can split into two phonons of half its energy.
+        params: [Gamma0]
+      - text: "· (1 + 2n(ω/2))"
+        meaning: "At temperature T, phonons of half the energy are already present: n = 1/(e^{ħω/2kT} − 1) of each. They stimulate the decay, much as Stokes photons stimulate Raman scattering."
+        params: [T, nu0]
+      - text: "τ = 1/(2πcΓ)"
+        meaning: The phonon lifetime. A linewidth of 1 cm⁻¹ means a lifetime of 5.3 ps.
+        params: []
+  where:
+    _c_cm_fs: "2.99792458e-5"
+    w0: "2*pi*_c_cm_fs*nu0"
+    Gam: "Gamma0*(1 + 2/(exp(1.438777*nu0/(2*T)) - 1))"
+    gam: "2*pi*_c_cm_fs*Gam"
+    wd: "sqrt(w0^2 - gam^2/4)"
+    tau_ps: "1/(2*pi*_c_cm_fs*Gam)/1000"
+  timeseries:
+    - of: x
+      expr: "exp(-gam*t/2)*(cos(wd*t) + gam/(2*wd)*sin(wd*t))"
+  curves:
+    - id: spectrum
+      label: Raman line (Lorentzian)
+      x: { id: dnu, label: "Raman shift from the peak (cm⁻¹)", min: -12, max: 12, current: "0" }
+      ylabel: "Intensity (normalized)"
+      y: "(Gam/2)^2/(dnu^2 + (Gam/2)^2)"
+      observable: half
+      observable_x: hw_meas
+    - id: klemens
+      label: Linewidth against temperature
+      x: { id: T, label: "Temperature T (K)", min: 4, max: 800, current: T }
+      ylabel: "Linewidth Γ (cm⁻¹)"
+      y: "Gamma0*(1 + 2/(exp(1.438777*nu0/(2*T)) - 1))"
+      observable: Gam_meas
+
+views:
+  timeseries: { series: [x], window: 5000, tunit: fs, ylabel: "Displacement (a.u.)" }
+
+data:
+  source: Synthetic linewidths of a 521 cm⁻¹ phonon (Γ₀ = 1.3 cm⁻¹, noise 0.1 cm⁻¹) at several temperatures. Replace them with your own.
+  synthetic: true
+  xvar: T
+  xlabel: "Temperature T (K)"
+  ylabel: "Linewidth Γ (cm⁻¹)"
+  fit: "Gamma0*(1 + 2/(exp(1.438777*nu0/(2*T)) - 1))"
+  x: [10.0, 50.0, 100.0, 150.0, 200.0, 300.0, 400.0, 500.0, 600.0, 700.0, 800.0]
+  y: [1.38, 1.25, 1.39, 1.51, 1.92, 2.11, 2.92, 3.8, 4.31, 4.94, 5.63]
+  yerr: [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1]
+
+prompts:
+  - question: You heat the crystal from 300 K to 600 K. What happens to the Raman line?
+    set: { T: 600, nu0: 521, Gamma0: 1 }
+    options:
+      - It narrows.
+      - It broadens by about 80 %.
+      - It stays the same.
+    answer: 1
+    explain: >-
+      More thermal phonons stimulate the decay. The linewidth grows from 1.8 to 3.3 cm⁻¹, and the lifetime falls from 2.9 ps to 1.6 ps.
+      Watch the ringing fade faster.
+  - question: You cool the crystal to 4 K. Does the line become infinitely sharp?
+    set: { T: 4, nu0: 521, Gamma0: 1 }
+    options:
+      - Yes. Without heat, the phonon lives forever.
+      - No. It keeps the width Γ₀, set by spontaneous decay.
+    answer: 1
+    explain: >-
+      Even at absolute zero the phonon can split into two. This spontaneous decay sets the floor Γ₀, here 1 cm⁻¹, or a lifetime of 5.3 ps.
+  - question: You double Γ₀ from 1 to 2 cm⁻¹, for example in a crystal with more decay channels. What happens to the ringing?
+    set: { Gamma0: 2, T: 300, nu0: 521 }
+    options:
+      - It lasts half as long.
+      - It lasts twice as long.
+      - It rings at twice the frequency.
+    answer: 0
+    explain: >-
+      Width in frequency and duration in time are reciprocal. Twice the linewidth means half the lifetime. The frequency barely moves.
+
+checks:
+  - { name: "At absolute zero the width is Γ₀", curve: klemens, at: { T: 0.001 }, expect: Gamma0, tol: 1e-12 }
+  - { name: "1 cm⁻¹ means a lifetime of 5.31 ps", expr: tau_ps, at: { T: 0.001, Gamma0: 1 }, expect: 5.308837458876145, tol: 1e-9 }
+  - { name: The line falls to half at Γ/2, curve: spectrum, at: { dnu: 0.5, T: 0.001, Gamma0: 1 }, expect: 0.5, tol: 1e-12 }
+
+sonify:
+  label: Pitch follows the vibration
+  expr: x
+  range: [-1, 1]
+  hz: [220, 660]

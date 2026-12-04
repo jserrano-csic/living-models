@@ -74,6 +74,15 @@ export function validateCard(card) {
     if (r.kind === 'buckets' && !(r.hits && r.total)) err('render: buckets need hits and total.');
   } else {
     mech.state.forEach((s) => { checkExpr(`state ${s.id} initial`, s.initial); checkExpr(`state ${s.id} rate`, s.rate); });
+    if (mech.render.kind === 'chain') {
+      if (!mech.render.disp) err('render: a chain needs disp.');
+      known.add('n');
+      checkExpr('render.disp', mech.render.disp);
+      if (mech.render.class) checkExpr('render.class', mech.render.class);
+    }
+    if (mech.render.kind === 'bloch') {
+      for (const k of ['u', 'v', 'w']) { if (!mech.render[k]) err(`render: a Bloch sphere needs ${k}.`); else checkExpr(`render.${k}`, mech.render[k]); }
+    }
     if (mech.render.kind === 'bowtie') {
       for (const k of ['left', 'right']) if (!mech.state.some((s) => s.id === mech.render[k])) err(`render.${k} "${mech.render[k]}" names no state variable.`);
       if (mech.render.gap) checkExpr('render.gap', mech.render.gap); else err('render: a bowtie needs gap.');

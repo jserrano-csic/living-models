@@ -5,12 +5,12 @@ import { evaluate } from './expr.js';
 import { makeSim, Observer, paramScope, sampleCurve, curveValue, modelTrajectory, restartParams, rng } from './sim.js';
 import { compile } from './expr.js';
 import { Plot, StickyRange, fmt } from './plot.js';
-import { ParticleView, SpringView, BowtieView, ScatterView, BucketsView } from './render.js';
+import { ParticleView, SpringView, BowtieView, ScatterView, BucketsView, ChainView, BlochView } from './render.js';
 import { Sonifier } from './audio.js';
 
 const FALLBACK = ['#0072B2', '#E69F00', '#009E73', '#CC79A7', '#D55E00', '#56B4E9'];
 const OVERLAY = ['#0072B2', '#D55E00', '#009E73'];
-const VERSION = '0.3.0';
+const VERSION = '0.4.0';
 
 function h(tag, attrs = {}, ...kids) {
   const el = document.createElement(tag);
@@ -44,7 +44,7 @@ export function mount(root, card) {
   let fi = 0;
   if (isReactions) card.mechanism.species.forEach((s) => { colorOf[s.id] = s.color ?? FALLBACK[fi++ % FALLBACK.length]; });
   else if (isSampler) card.mechanism.variables.forEach((v) => { colorOf[v.id] = FALLBACK[fi++ % FALLBACK.length]; });
-  else card.mechanism.state.forEach((s) => { colorOf[s.id] = FALLBACK[fi++ % FALLBACK.length]; });
+  else card.mechanism.state.forEach((s) => { colorOf[s.id] = s.color ?? FALLBACK[fi++ % FALLBACK.length]; });
   (card.observables ?? []).forEach((o) => { colorOf[o.id] = o.color ?? FALLBACK[fi++ % FALLBACK.length]; });
   const labelOf = {};
   if (isReactions) card.mechanism.species.forEach((s) => { labelOf[s.id] = s.label; });
@@ -122,7 +122,7 @@ export function mount(root, card) {
   // Panels.
   const panel = (n, title, sub) => {
     const body = h('div', { class: 'lm-panel-body' });
-    const el = h('article', { class: 'lm-panel' }, h('h2', { class: 'lm-h2' }, h('span', { class: 'lm-step' }, n), title), sub ? h('p', { class: 'lm-sub' }, sub) : null, body);
+    const el = h('article', { class: 'lm-panel' }, h('h2', { class: 'lm-h2' }, h('span', { class: 'lm-step' }, n), title), sub ? h('p', { class: 'lm-sub', html: richText(sub) }) : null, body);
     grid.append(el);
     return body;
   };
@@ -150,6 +150,11 @@ export function mount(root, card) {
     if (r.vline?.label) mechLegend.append(h('span', { class: 'lm-key' }, h('i', { class: 'lm-sw lm-sw-line', style: 'background:#1f2328;width:3px;height:14px' }), r.vline.label));
   } else if (card.mechanism.render.kind === 'bowtie') {
     view = new BowtieView(mechCanvas, card);
+  } else if (card.mechanism.render.kind === 'chain') {
+    view = new ChainView(mechCanvas, card);
+    (card.mechanism.render.classes ?? []).forEach((k, j) => mechLegend.append(h('span', { class: 'lm-key' }, h('i', { class: 'lm-sw', style: `background:${k.color};${j === 0 ? 'border-radius:50%' : ''}` }), k.label)));
+  } else if (card.mechanism.render.kind === 'bloch') {
+    view = new BlochView(mechCanvas, card);
   } else {
     view = new SpringView(mechCanvas, card, { onDrag, onRelease });
     (card.mechanism.render.forces ?? []).forEach((f) => mechLegend.append(h('span', { class: 'lm-key' }, h('i', { class: 'lm-sw lm-sw-line', style: `background:${f.color}` }), f.label)));
@@ -383,7 +388,7 @@ export function mount(root, card) {
     const scope = paramScope(card, values);
     curveCache = curvePlots.map(({ c }) => sampleCurve(c, scope));
     curvePlots.forEach((cp) => cp.yr.reset());
-    derived.textContent = Object.keys(card.model.where ?? {}).map((k) => `${k} = ${fmt(scope[k], 4)}`).join(' · ');
+    derived.textContent = Object.keys(card.model.where ?? {}).filter((k) => !k.startsWith('_')).map((k) => `${k} = ${fmt(scope[k], 4)}`).join(' · ');
     refreshData();
   }
 

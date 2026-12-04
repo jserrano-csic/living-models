@@ -452,3 +452,129 @@ export class BucketsView {
     c.fillText(`Latest trial: ${total} photons`, w / 2, 16);
   }
 }
+
+// ---------------------------------------------------------------------------
+// A chain of masses joined by springs. Each mass's displacement is an expression in n.
+// ---------------------------------------------------------------------------
+
+export class ChainView {
+  constructor(canvas, card) {
+    this.canvas = canvas;
+    this.r = card.mechanism.render;
+    this.count = this.r.count ?? 10;
+  }
+
+  draw(scope) {
+    const { ctx: c, w, h } = sizeCanvas(this.canvas);
+    c.clearRect(0, 0, w, h);
+    const r = this.r;
+    const n = this.count;
+    const scale = evaluate(r.scale ?? '1', scope);
+    const transverse = r.transverse !== false;
+    const left = w * 0.08, right = w * 0.92, cy = h * 0.5;
+    const step = n > 1 ? (right - left) / (n - 1) : 0;
+    const amp = transverse ? h * 0.3 : step * 0.35;
+    const classes = r.classes ?? [{ color: '#0072B2', size: 9 }];
+    const pts = [];
+    for (let i = 0; i < n; i++) {
+      const s = { ...scope, n: i };
+      const d = Math.max(-1.2, Math.min(1.2, evaluate(r.disp, s) / scale));
+      const k = r.class ? Math.round(evaluate(r.class, s)) : 0;
+      const x0 = n > 1 ? left + i * step : w / 2;
+      pts.push({ x: transverse ? x0 : x0 + d * amp, y: transverse ? cy - d * amp : cy, x0, k });
+    }
+    // Rest positions.
+    c.strokeStyle = '#eaeef2'; c.lineWidth = 1;
+    c.beginPath(); c.moveTo(left - 10, cy); c.lineTo(right + 10, cy); c.stroke();
+    // Springs between neighbors, drawn as zigzags.
+    c.strokeStyle = '#8c959f'; c.lineWidth = 1.5;
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const a = pts[i], b = pts[i + 1];
+      const coils = 8, dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len, ny = dx / len;
+      c.beginPath(); c.moveTo(a.x, a.y);
+      for (let j = 1; j < coils * 2; j++) {
+        const f = j / (coils * 2), off = (j % 2 ? 5 : -5);
+        c.lineTo(a.x + dx * f + nx * off, a.y + dy * f + ny * off);
+      }
+      c.lineTo(b.x, b.y); c.stroke();
+    }
+    for (const p of pts) {
+      const cl = classes[p.k] ?? classes[0];
+      const rad = cl.size ?? 9;
+      c.fillStyle = cl.color;
+      c.beginPath();
+      if (p.k === 1) c.rect(p.x - rad * 0.85, p.y - rad * 0.85, rad * 1.7, rad * 1.7); else c.arc(p.x, p.y, rad, 0, 2 * Math.PI);
+      c.fill();
+      c.strokeStyle = '#ffffff'; c.lineWidth = 1.5; c.stroke();
+    }
+    if (r.caption) { c.fillStyle = '#59636e'; c.font = '12px system-ui, sans-serif'; c.textAlign = 'center'; c.fillText(r.caption, w / 2, h - 10); }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// The Bloch sphere: a qubit's state as an arrow, with a fading trail.
+// ---------------------------------------------------------------------------
+
+export class BlochView {
+  constructor(canvas, card) {
+    this.canvas = canvas;
+    this.r = card.mechanism.render;
+    this.trail = [];
+  }
+
+  reset() { this.trail = []; }
+
+  draw(scope) {
+    const { ctx: c, w, h } = sizeCanvas(this.canvas);
+    c.clearRect(0, 0, w, h);
+    const r = this.r;
+    const u = evaluate(r.u, scope), v = evaluate(r.v, scope), z = evaluate(r.w, scope);
+    this.trail.push([u, v, z]);
+    if (this.trail.length > (r.trail ?? 240)) this.trail.shift();
+    const R = Math.min(w, h) * 0.38, cx = w / 2, cy = h / 2;
+    const az = (-35 * Math.PI) / 180, el = (20 * Math.PI) / 180;
+    const proj = ([x, y, zz]) => {
+      const X = x * Math.cos(az) - y * Math.sin(az);
+      const Y = x * Math.sin(az) + y * Math.cos(az);
+      return { x: cx + R * X, y: cy - R * (zz * Math.cos(el) - Y * Math.sin(el)), depth: Y * Math.cos(el) + zz * Math.sin(el) };
+    };
+    // Sphere outline and equator. The back half of the equator is dashed.
+    c.strokeStyle = '#8c959f'; c.lineWidth = 1.5;
+    c.beginPath(); c.arc(cx, cy, R, 0, 2 * Math.PI); c.stroke();
+    for (let i = 0; i < 72; i++) {
+      const a0 = (2 * Math.PI * i) / 72, a1 = (2 * Math.PI * (i + 1)) / 72;
+      const p0 = proj([Math.cos(a0), Math.sin(a0), 0]), p1 = proj([Math.cos(a1), Math.sin(a1), 0]);
+      c.setLineDash(p0.depth > 0 ? [3, 3] : []);
+      c.strokeStyle = p0.depth > 0 ? '#c4cad1' : '#8c959f';
+      c.beginPath(); c.moveTo(p0.x, p0.y); c.lineTo(p1.x, p1.y); c.stroke();
+    }
+    c.setLineDash([]);
+    // Axes and pole labels.
+    c.font = '12px system-ui, sans-serif'; c.fillStyle = '#59636e'; c.textAlign = 'center';
+    const axis = (p, label) => {
+      const a = proj(p), b = proj(p.map((q) => -q));
+      c.strokeStyle = '#d0d7de'; c.lineWidth = 1;
+      c.beginPath(); c.moveTo(b.x, b.y); c.lineTo(a.x, a.y); c.stroke();
+      if (label) c.fillText(label, a.x + (a.x - cx) * 0.12, a.y + (a.y - cy) * 0.12 + 4);
+    };
+    axis([1, 0, 0], 'x'); axis([0, 1, 0], 'y');
+    axis([0, 0, 1], '');
+    c.fillStyle = '#1f2328';
+    c.fillText(r.top ?? '|e⟩', cx, cy - R - 10);
+    c.fillText(r.bottom ?? '|g⟩', cx, cy + R + 20);
+    // Trail.
+    for (let i = 1; i < this.trail.length; i++) {
+      const a = proj(this.trail[i - 1]), b = proj(this.trail[i]);
+      c.strokeStyle = `rgba(213,94,0,${(0.6 * i) / this.trail.length})`; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
+    }
+    // State arrow.
+    const tip = proj([u, v, z]);
+    c.strokeStyle = '#D55E00'; c.lineWidth = 3;
+    c.beginPath(); c.moveTo(cx, cy); c.lineTo(tip.x, tip.y); c.stroke();
+    c.fillStyle = '#D55E00'; c.beginPath(); c.arc(tip.x, tip.y, 6, 0, 2 * Math.PI); c.fill();
+    c.fillStyle = '#59636e'; c.textAlign = 'left';
+    c.fillText(`length ${(Math.hypot(u, v, z)).toFixed(2)}`, 10, h - 10);
+  }
+}

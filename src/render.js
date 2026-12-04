@@ -75,6 +75,7 @@ export class ParticleView {
         else if (!a && p) { this.spawn(p, ax + (this.random() - 0.5) * 0.03, ay + (this.random() - 0.5) * 0.03); }
       }
       this.agents = this.agents.filter((a) => !a.gone);
+      if (rx.flash === false) continue;
       this.flashes.push({ x: ax, y: ay, life: 1, color: this.style[rx.products[0] ?? rx.reactants[0]]?.color ?? '#999' });
     }
   }

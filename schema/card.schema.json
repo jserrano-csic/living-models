@@ -205,7 +205,8 @@
               "label": { "type": "string" },
               "reactants": { "type": "array", "items": { "type": "string" }, "maxItems": 2 },
               "products": { "type": "array", "items": { "type": "string" } },
-              "rate": { "type": "string", "description": "Mass-action rate constant in count units." }
+              "rate": { "type": "string", "description": "Mass-action rate constant in count units." },
+              "flash": { "type": "boolean", "default": true, "description": "Mark each event with a brief glow. Turn it off for frequent background events." }
             }
           }
         },

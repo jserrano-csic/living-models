@@ -43,6 +43,35 @@ n = rng.binomial(200, np.exp(-0.25 * t))
 out["decay"] = dict(x=t.tolist(), y=n.tolist(), yerr=np.sqrt(np.maximum(n, 1)).round(1).tolist(),
                     truth=dict(lam=0.25, N0=200))
 
+# --- Batch 1: cards for plasmon-enhanced quantum Raman sensing ---------------
+
+# Biomarker binding isotherm: K_D = 80 molecules, fraction bound, noise 0.03.
+A = np.array([0, 10, 25, 50, 80, 120, 200, 300, 400, 500], float)
+theta = A / (80 + A)
+out["binding"] = dict(x=A.tolist(), y=np.round(theta + rng.normal(0, 0.03, A.size), 3).tolist(),
+                      yerr=[0.03] * A.size, truth=dict(KD=80))
+
+# Plasmon amplitude spectrum: omega0 = 2.45 rad/fs, gamma = 0.14 1/fs, F = 1, 3 % noise.
+w = np.round(np.arange(1.6, 3.41, 0.1), 2)
+amp = 1 / np.sqrt((2.45**2 - w**2) ** 2 + (0.14 * w) ** 2)
+err = 0.03 * amp + 0.02
+out["plasmon"] = dict(x=w.tolist(), y=np.round(amp + rng.normal(0, err), 3).tolist(),
+                      yerr=np.round(err, 3).tolist(), truth=dict(omega0=2.45, gamma=0.14))
+
+# Time-resolved emission: tau = 0.2 ns, 1000 counts at t = 0, Poisson noise, normalized.
+t = np.round(np.arange(0, 1.01, 0.05), 2)
+n = rng.poisson(1000 * np.exp(-t / 0.2))
+out["purcell"] = dict(x=t.tolist(), y=(n / 1000).round(4).tolist(),
+                      yerr=(np.sqrt(np.maximum(n, 1)) / 1000).round(4).tolist(), truth=dict(tau_ns=0.2))
+
+# Raman event rate against Stokes photons in focus: k = 0.012, P = 2, N = 50, gv = 20, 10 s counts.
+nS = np.array([0, 2, 4, 6, 8, 10, 12, 16, 20], float)
+k, P, N, gv = 0.012, 2.0, 50, 20.0
+rate = k * P * (1 + nS) * N * gv / (gv + k * P * (1 + nS))
+c = rng.poisson(rate * 10)
+out["raman"] = dict(x=nS.tolist(), y=(c / 10).round(2).tolist(),
+                    yerr=(np.sqrt(np.maximum(c, 1)) / 10).round(2).tolist(), truth=dict(k=k))
+
 # Reference value for the SIR final-size check, from the Lambert W closed form.
 from scipy.special import lambertw
 R0 = 2.0

@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use Living Models in teaching or research, please cite it as below."
 title: "Living Models: linked mechanism, emergence, model, and data views for teaching science"
 type: software
-version: 0.1.0
+version: 0.2.0
 date-released: 2026-12-03
 license: AGPL-3.0-or-later
 repository-code: "https://github.com/OWNER/living-models"

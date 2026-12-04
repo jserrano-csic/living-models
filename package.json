@@ -1,6 +1,6 @@
 {
   "name": "living-models",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Interactive model cards that show a scientific concept at four linked levels: mechanism, emergence, model, and data.",
   "type": "module",
   "license": "AGPL-3.0-or-later",

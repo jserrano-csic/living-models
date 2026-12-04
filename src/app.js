@@ -8,7 +8,7 @@ import { ParticleView, SpringView } from './render.js';
 import { Sonifier } from './audio.js';
 
 const FALLBACK = ['#0072B2', '#E69F00', '#009E73', '#CC79A7', '#D55E00', '#56B4E9'];
-const VERSION = '0.1.0';
+const VERSION = '0.2.0';
 
 function h(tag, attrs = {}, ...kids) {
   const el = document.createElement(tag);
@@ -332,7 +332,7 @@ export function mount(root, card) {
     badge.className = `lm-badge ${data.synthetic && !data.user ? 'lm-warn' : ''}`;
     source.innerHTML = richText(data.user ? 'Data pasted by you.' : data.source);
     const xv = data.xvar ?? 'x';
-    const lo = Math.min(...data.x, 0), hi = Math.max(...data.x);
+    const lo = Math.min(...data.x), hi = Math.max(...data.x);
     const grid_ = Array.from({ length: 201 }, (_, i) => lo + ((hi - lo) * i) / 200);
     let model, atData;
     if (data.fit) {

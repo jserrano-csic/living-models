@@ -1,0 +1,122 @@
+schema: living-models/card@0.1
+id: stimulated-raman
+title: Spontaneous and stimulated Raman scattering
+discipline: [spectroscopy, quantum optics, biophotonics]
+level: graduate
+license: CC-BY-SA-4.0
+authors:
+  - name: Jorge Serrano Gutiérrez
+    affiliation: IMB-CNM (CSIC)
+summary: >-
+  A pump photon can lose energy to a molecular vibration and leave as a Stokes photon. Alone, this happens rarely and at random.
+  Stokes photons already present invite more such events, each one copying a photon into the same mode.
+  Stimulated Raman spectroscopy (SRS) reads this gain on a Stokes beam. The beam's own noise limits what it can detect.
+
+parameters:
+  - { id: k,     label: Raman rate per molecule per unit pump, symbol: k,     unit: 1/s,       min: 0.002, max: 0.03, default: 0.01, step: 0.001 }
+  - { id: P,     label: Pump power,                     symbol: P,     unit: a.u.,      min: 0,     max: 5,    default: 2,    step: 0.1 }
+  - { id: seed,  label: Stokes beam (photons in per s), symbol: Φ_S,   unit: photons/s, min: 0,     max: 1000, default: 500,  step: 10 }
+  - { id: kloss, label: Photon exit rate from the focus, symbol: κ,    unit: 1/s,       min: 20,    max: 200,  default: 50,   step: 5 }
+  - { id: Nmol,  label: Molecules in the focus,         symbol: N,     unit: molecules, min: 10,    max: 150,  default: 50,   step: 5, integer: true }
+  - { id: gv,    label: Vibrational relaxation rate,    symbol: γ_v,   unit: 1/s,       min: 5,     max: 50,   default: 20,   step: 1 }
+
+mechanism:
+  type: reactions
+  description: >-
+    Molecules sit in the laser focus. The pump is steady, so it enters only through the rate.
+    Stokes photons enter with the beam and leave the focus. Rates are scaled to slow motion. Real Raman cross-sections are far smaller.
+  species:
+    - { id: G, label: Molecule at rest,        color: "#0072B2", initial: Nmol }
+    - { id: V, label: Vibrating molecule,      color: "#CC79A7", initial: "0" }
+    - { id: S, label: Stokes photon,           color: "#D55E00", initial: "0" }
+  reactions:
+    - { label: Stokes beam enters,  reactants: [],     products: [S],       rate: seed,  flash: false }
+    - { label: Photon leaves focus, reactants: [S],    products: [],        rate: kloss, flash: false }
+    - { label: Spontaneous Raman,   reactants: [G],    products: [V, S],    rate: "k*P" }
+    - { label: Stimulated Raman,    reactants: [G, S], products: [V, S, S], rate: "k*P" }
+    - { label: Vibration relaxes,   reactants: [V],    products: [G],       rate: gv }
+
+observables:
+  - { id: raman, label: Raman events, unit: per s, kind: rate, of: V, window: 6, color: "#CC79A7" }
+  - { id: ratio, label: Stimulated per spontaneous event, unit: "1", kind: expr, expr: S, color: "#D55E00" }
+
+model:
+  equation:
+    lhs: "rate per molecule = k P ("
+    terms:
+      - text: "1"
+        meaning: The spontaneous part. Vacuum fluctuations trigger it even without a Stokes photon.
+        params: [k, P]
+      - text: "+ n_S )"
+        meaning: The stimulated part. Each Stokes photon in the mode adds one spontaneous rate. Photons are bosons, and they invite company.
+        params: [seed, kloss]
+  where:
+    nS: "seed/kloss"
+    r1: "k*P*(1 + nS)"
+    G_ss: "Nmol*gv/(gv + r1)"
+    rate_ss: "r1*G_ss"
+    rate_spont: "k*P*Nmol*gv/(gv + k*P)"
+  curves:
+    - id: gain
+      label: Raman events against Stokes photons in the focus
+      x: { id: nS, label: "Stokes photons in the focus n_S", min: 0, max: 20, current: "seed/kloss" }
+      ylabel: "Raman events per s"
+      y: "k*P*(1 + nS)*Nmol*gv/(gv + k*P*(1 + nS))"
+      observable: raman
+
+views:
+  timeseries: { series: [V, S], window: 40, tunit: s, ylabel: "Count" }
+
+data:
+  source: Synthetic Raman event rates (k = 0.012 1/s, other values at default, 10 s counts, Poisson noise). Replace them with your own calibrated SRS signal.
+  synthetic: true
+  xvar: nS
+  xlabel: "Stokes photons in the focus n_S"
+  ylabel: "Raman events per s"
+  fit: "k*P*(1 + nS)*Nmol*gv/(gv + k*P*(1 + nS))"
+  x: [0.0, 2.0, 4.0, 6.0, 8.0, 10.0, 12.0, 16.0, 20.0]
+  y: [1.5, 4.4, 6.3, 8.8, 9.5, 12.9, 13.0, 21.0, 23.6]
+  yerr: [0.39, 0.66, 0.79, 0.94, 0.97, 1.14, 1.14, 1.45, 1.54]
+
+prompts:
+  - question: You switch off the Stokes beam. What happens to the Raman events?
+    set: { seed: 0, k: 0.01, P: 2, kloss: 50, Nmol: 50, gv: 20 }
+    options:
+      - They stay the same.
+      - They fall about tenfold, to the spontaneous level.
+      - They stop completely.
+    answer: 1
+    explain: >-
+      With n_S = 10, stimulated events outnumbered spontaneous ones ten to one. Without the beam, only the spontaneous "1" remains.
+      The rate falls from about 11 to about 1 event per second.
+  - question: You double the molecules in the focus, from 50 to 100. What happens to the stimulated signal?
+    set: { Nmol: 100, seed: 500, k: 0.01, P: 2, kloss: 50, gv: 20 }
+    options:
+      - It doubles.
+      - It quadruples.
+      - It stays the same.
+    answer: 0
+    explain: >-
+      Each molecule contributes on its own, so the SRS signal grows in step with concentration.
+      This linear response lets SRS quantify a biomarker directly.
+  - question: The Stokes beam holds ten photons in the focus on average. Watch the orange trace. How much does that number jump?
+    set: { seed: 500, k: 0.01, P: 2, kloss: 50, Nmol: 50, gv: 20 }
+    options:
+      - It stays at ten.
+      - It jumps by about three, the square root of ten.
+      - It jumps by about ten.
+    answer: 1
+    explain: >-
+      Photons arrive and leave at random, so their number follows Poisson statistics. The spread is √10 ≈ 3, or 30 %.
+      SRS reads a tiny gain on top of this shot noise. Squeezed light can push the noise below √n. That is the next card.
+
+checks:
+  - { name: "Without a Stokes beam, only spontaneous events remain", curve: gain, at: { nS: 0 },  expect: rate_spont, tol: 1e-12 }
+  - { name: Default focus holds ten Stokes photons,      expr: nS, expect: 10, tol: 1e-12 }
+  - { name: Strong scattering saturates at N·γ_v,        curve: gain, at: { nS: 1e9 }, expect: "Nmol*gv", rtol: 1e-6 }
+
+sonify:
+  label: Pitch follows the number of Stokes photons in the focus
+  expr: S
+  range: [0, 25]
+  hz: [180, 720]

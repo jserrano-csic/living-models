@@ -44,6 +44,10 @@ Other tools help the student sense the science:
 | `damped-oscillator` | Physics, engineering | `ode` with a spring renderer |
 | `michaelis-menten` | Biochemistry | `reactions` (stochastic agents) |
 | `sir-epidemic` | Epidemiology | `reactions` (stochastic agents) |
+| `biomarker-binding` | Biosensing | `reactions` (stochastic agents) |
+| `plasmon-oscillator` | Plasmonics | `ode` with a spring renderer |
+| `purcell-effect` | Quantum optics | `reactions` (stochastic agents) |
+| `stimulated-raman` | Spectroscopy | `reactions` (stochastic agents) |
 | `templates/card-template.yaml` | Radioactive decay | `reactions`, annotated for authors |
 
 ## Write your own card
@@ -82,4 +86,4 @@ See [CITATION.cff](CITATION.cff). Each tagged release receives a DOI from Zenodo
 
 ## Status
 
-Version 0.1.0. The card format may change before version 1.0. The [changelog](CHANGELOG.md) records every change.
+Version 0.2.0. The card format may change before version 1.0. The [changelog](CHANGELOG.md) records every change.

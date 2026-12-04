@@ -1,0 +1,128 @@
+schema: living-models/card@0.1
+id: plasmon-oscillator
+title: A plasmon as a driven oscillator
+discipline: [plasmonics, nanophotonics, physics]
+level: undergraduate
+license: CC-BY-SA-4.0
+authors:
+  - name: Jorge Serrano Gutiérrez
+    affiliation: IMB-CNM (CSIC)
+summary: >-
+  Light shakes the free electrons of a gold nanoparticle. The positive ions pull the electron cloud back,
+  much as a spring does. Losses in the metal damp the motion. Near resonance a weak light field drives a large
+  oscillation, and this oscillation concentrates the field that Raman sensing needs.
+
+parameters:
+  - { id: omega0, label: Resonance frequency,  symbol: ω_0, unit: rad/fs, min: 1.5,  max: 3.5, default: 2.7, step: 0.01 }
+  - { id: gamma,  label: Damping (losses),     symbol: γ,   unit: 1/fs,   min: 0.05, max: 0.5, default: 0.1, step: 0.01 }
+  - { id: omega,  label: Light frequency,      symbol: ω,   unit: rad/fs, min: 1.5,  max: 3.5, default: 2.7, step: 0.01 }
+  - { id: F,      label: Light field strength, symbol: F,   unit: a.u.,   min: 0.2,  max: 2,   default: 1,   step: 0.1 }
+
+mechanism:
+  type: ode
+  description: >-
+    The electron cloud is a mass on a spring. Three forces act on it: the pull of the ions, the damping, and the light.
+    One femtosecond of simulated time passes in a fraction of a second.
+  state:
+    - { id: x, label: Electron displacement, unit: a.u.,    initial: "0", rate: v }
+    - { id: v, label: Electron velocity,     unit: a.u./fs, initial: "0", rate: "-omega0^2*x - gamma*v + F*cos(omega*t)" }
+  render:
+    kind: spring
+    position: x
+    scale: "F/(0.06*omega0)"
+    draggable: false
+    forces:
+      - { label: "Pull of the ions −ω₀²x", expr: "-omega0^2*x",      color: "#0072B2" }
+      - { label: "Damping −γv",           expr: "-gamma*v",          color: "#D55E00" }
+      - { label: "Light field F cos ωt",  expr: "F*cos(omega*t)",    color: "#E69F00" }
+
+observables:
+  - { id: amp, label: Oscillation amplitude, unit: a.u., kind: expr, expr: "sqrt(x^2 + (v/omega)^2)", color: "#D55E00" }
+
+model:
+  equation:
+    lhs: "ẍ ="
+    terms:
+      - text: "−ω_0²x"
+        meaning: The ions pull the displaced electrons back. Particle size, shape, and the bowtie gap set ω_0.
+        params: [omega0]
+      - text: "−γẋ"
+        meaning: Losses in the metal turn motion into heat. They set the linewidth and limit the peak.
+        params: [gamma]
+      - text: "+F cos ωt"
+        meaning: The light field pushes the electrons back and forth at its own frequency.
+        params: [F, omega]
+  where:
+    A: "F/sqrt((omega0^2 - omega^2)^2 + (gamma*omega)^2)"
+    phi: "atan2(gamma*omega, omega0^2 - omega^2)"
+    Q: "omega0/gamma"
+    lambda_res_nm: "2*pi*299.792458/omega0"
+    E_res_eV: "0.6582119569*omega0"
+  timeseries:
+    - of: x
+      expr: "A*cos(omega*t - phi)"
+  curves:
+    - id: resonance
+      label: Amplitude against light frequency
+      x: { id: omega, label: "Light frequency ω (rad/fs)", min: 1.5, max: 3.5, current: omega }
+      ylabel: "Amplitude (a.u.)"
+      y: "F/sqrt((omega0^2 - omega^2)^2 + (gamma*omega)^2)"
+      observable: amp
+
+views:
+  timeseries: { series: [x], window: 60, tunit: fs, ylabel: "Displacement x (a.u.)" }
+
+data:
+  source: Synthetic amplitude spectrum (ω₀ = 2.45 rad/fs, γ = 0.14 1/fs, F = 1, 3 % noise). Replace it with a measured spectrum in the same units.
+  synthetic: true
+  xvar: omega
+  xlabel: "Light frequency ω (rad/fs)"
+  ylabel: "Amplitude (a.u.)"
+  fit: "F/sqrt((omega0^2 - omega^2)^2 + (gamma*omega)^2)"
+  x: [1.6, 1.7, 1.8, 1.9, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 3.0, 3.1, 3.2, 3.3, 3.4]
+  y: [0.323, 0.343, 0.378, 0.43, 0.493, 0.587, 0.814, 1.29, 2.332, 2.177, 1.258, 0.676, 0.514, 0.426, 0.342, 0.316, 0.212, 0.205, 0.156]
+  yerr: [0.029, 0.03, 0.031, 0.032, 0.035, 0.039, 0.045, 0.058, 0.092, 0.09, 0.056, 0.042, 0.036, 0.032, 0.03, 0.028, 0.027, 0.026, 0.025]
+
+prompts:
+  - question: You tune the light away from resonance, from ω = 2.7 to ω = 2.2 rad/fs. What happens to the oscillation?
+    set: { omega: 2.2, omega0: 2.7, gamma: 0.1, F: 1 }
+    options:
+      - It grows.
+      - It shrinks about tenfold, after a brief beat.
+      - It stays the same.
+    answer: 1
+    explain: >-
+      Off resonance the light pushes at the wrong moments, so the pushes cancel over each cycle.
+      The amplitude falls from 3.7 to about 0.4. The two frequencies beat at first. Then the damping removes the beat.
+  - question: You double the losses, from γ = 0.1 to 0.2 per femtosecond, at resonance. What happens to the peak?
+    set: { gamma: 0.2, omega: 2.7, omega0: 2.7, F: 1 }
+    options:
+      - It doubles.
+      - It halves, and the resonance doubles in width.
+      - Nothing changes.
+    answer: 1
+    explain: >-
+      At resonance the light only has to beat the damping. Twice the damping halves the amplitude.
+      The field intensity falls fourfold. This is why gold's losses limit plasmonic enhancement.
+  - question: You drive far above resonance, at ω = 3.4 rad/fs. Compare the electrons with the light force.
+    set: { omega: 3.4, omega0: 2.7, gamma: 0.1, F: 1 }
+    options:
+      - The electrons move with the light force.
+      - The electrons move against the light force.
+      - The electrons stand still.
+    answer: 1
+    explain: >-
+      Above resonance the electrons lag half a cycle behind the light. They move opposite to the force at every instant.
+      Below resonance they move with it. The phase flips across the resonance.
+
+checks:
+  - { name: The peak amplitude is F/(γω₀),            curve: resonance, at: { omega: 2.7 }, expect: "F/(gamma*omega0)", tol: 1e-12 }
+  - { name: A slow drive gives the static response F/ω₀², curve: resonance, at: { omega: 0 },   expect: "F/omega0^2",      tol: 1e-12 }
+  - { name: The quality factor is ω₀/γ,               expr: Q, expect: 27, tol: 1e-12 }
+  - { name: 2.7 rad/fs corresponds to 697.6 nm,       expr: lambda_res_nm, expect: 697.649, tol: 1e-3 }
+
+sonify:
+  label: Pitch follows the electron displacement
+  expr: "x*0.06*omega0/F"
+  range: [-1, 1]
+  hz: [220, 660]

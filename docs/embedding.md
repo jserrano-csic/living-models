@@ -34,4 +34,4 @@ Copy the `dist/` folder to a memory stick. Open `index.html` in any modern brows
 
 ## GitHub Pages
 
-The workflow in `.github/workflows/pages.yml` builds the cards and publishes `dist/` on every push to `main`. Enable Pages in the repository settings and choose **GitHub Actions** as the source.
+The workflow in `.github/workflows/pages.yml` builds the cards on every push to `main`. It copies the built pages to a branch called `gh-pages`. In **Settings → Pages**, set **Source** to **Deploy from a branch**, then choose the branch `gh-pages` and the folder `/ (root)`.

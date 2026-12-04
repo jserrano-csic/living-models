@@ -1,0 +1,118 @@
+schema: living-models/card@0.1
+id: biomarker-binding
+title: Biomarkers binding to a sensor surface (Langmuir)
+discipline: [biosensing, physical chemistry, medicine]
+level: undergraduate
+license: CC-BY-SA-4.0
+authors:
+  - name: Jorge Serrano Gutiérrez
+    affiliation: IMB-CNM (CSIC)
+summary: >-
+  A sensor surface carries a fixed number of receptor sites. Biomarker molecules land on free sites
+  and leave again. The fraction of occupied sites sets the signal. One number, K_D, decides how
+  much biomarker the sensor needs to see anything.
+
+parameters:
+  - { id: kon,  label: Binding rate constant,  symbol: "k_{on}",  unit: 1/(molecule·s), min: 0.0005, max: 0.02, default: 0.002, step: 0.0005 }
+  - { id: koff, label: Unbinding rate,         symbol: "k_{off}", unit: 1/s,            min: 0.01,   max: 1,    default: 0.1,   step: 0.01 }
+  - { id: R0,   label: Receptor sites,         symbol: R_0,     unit: sites,          min: 10,     max: 200,  default: 100,   step: 10, integer: true }
+  - { id: A,    label: Biomarker in solution (buffered), symbol: A, unit: molecules,  min: 0,      max: 500,  default: 50,    step: 5,  integer: true }
+
+mechanism:
+  type: reactions
+  description: >-
+    Biomarkers diffuse in a well-mixed solution and meet receptor sites at random.
+    The solution is large, so binding does not deplete it.
+  species:
+    - { id: R, label: Free receptor site,  color: "#0072B2", initial: R0 }
+    - { id: A, label: Biomarker,           color: "#E69F00", initial: A, clamp: true }
+    - { id: C, label: Bound biomarker,     color: "#009E73", initial: "0" }
+  reactions:
+    - { label: Binding,   reactants: [R, A], products: [C],    rate: kon }
+    - { label: Unbinding, reactants: [C],    products: [R, A], rate: koff }
+  max_agents: 650
+
+observables:
+  - { id: theta, label: Fraction of sites occupied, unit: "1", kind: expr, expr: "C/R0", color: "#009E73" }
+
+model:
+  equation:
+    lhs: "θ ="
+    terms:
+      - text: "A"
+        meaning: The biomarker concentration. More molecules knock on the sites more often.
+        params: [A]
+      - text: "/ (K_D + A)"
+        meaning: K_D = k_{off}/k_{on} is the concentration that fills half the sites. A tight binder has a small K_D.
+        params: [kon, koff]
+  where:
+    KD: "koff/kon"
+    tau: "1/(kon*A + koff)"
+  timeseries:
+    - of: C
+      expr: "R0*A/(KD + A)*(1 - exp(-t/tau))"
+  curves:
+    - id: isotherm
+      label: Fraction occupied against biomarker concentration
+      x: { id: A, label: "Biomarker A (molecules)", min: 0, max: 500, current: A }
+      ylabel: "Fraction of sites occupied θ"
+      y: "A/(KD + A)"
+      observable: theta
+
+views:
+  timeseries: { series: [R, C], window: 40, tunit: s, ylabel: "Sites" }
+
+data:
+  source: Synthetic binding isotherm (K_D = 80 molecules, noise 0.03 in θ). Replace it with your own titration.
+  synthetic: true
+  xvar: A
+  xlabel: "Biomarker A (molecules)"
+  ylabel: "Fraction of sites occupied θ"
+  fit: "A/(koff/kon + A)"
+  x: [0.0, 10.0, 25.0, 50.0, 80.0, 120.0, 200.0, 300.0, 400.0, 500.0]
+  y: [-0.073, 0.058, 0.256, 0.418, 0.538, 0.595, 0.704, 0.802, 0.83, 0.875]
+  yerr: [0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03]
+
+prompts:
+  - question: You raise the biomarker ten times, from 50 to 500 molecules. What happens to the signal?
+    set: { A: 500, kon: 0.002, koff: 0.1, R0: 100 }
+    options:
+      - It rises ten times.
+      - It rises, but less than twofold.
+      - It stays the same.
+    answer: 1
+    explain: >-
+      Half the sites were already full at A = K_D = 50. Only the empty half can still respond.
+      The fraction rises from 0.50 to 0.91. A sensor works best below K_D, where the signal grows in step with the biomarker.
+  - question: You pick a tighter receptor, with k_{off} = 0.02 per second, and test a trace of biomarker, A = 10. What changes?
+    set: { koff: 0.02, A: 10, kon: 0.002, R0: 100 }
+    options:
+      - Fewer sites fill.
+      - About three times more sites fill.
+      - Nothing changes.
+    answer: 1
+    explain: >-
+      K_D drops from 50 to 10 molecules. At A = 10 the fraction rises from 0.17 to 0.50.
+      Affinity sets the detection limit. Watch also how slowly the surface settles. Tight binders let go slowly.
+  - question: You halve the receptor sites from 100 to 50. What happens to the fraction occupied?
+    set: { R0: 50, A: 50, kon: 0.002, koff: 0.1 }
+    options:
+      - It halves.
+      - It stays the same. Only the number of bound molecules halves.
+      - It doubles.
+    answer: 1
+    explain: >-
+      Each site behaves on its own, so the fraction depends only on A/K_D. The total signal scales with the sites.
+      A plasmonic hot spot holds few sites. Each bound molecule must therefore give a large signal.
+
+checks:
+  - { name: No biomarker leaves every site empty, curve: isotherm, at: { A: 0 },  expect: 0 }
+  - { name: Half the sites fill at A = K_D,       curve: isotherm, at: { A: 50 }, expect: 0.5, tol: 1e-12 }
+  - { name: Saturation fills every site,         curve: isotherm, at: { A: 1e7 }, expect: 1, rtol: 1e-4 }
+  - { name: Settling time is 1/(k_on·A + k_off), expr: tau, expect: 5, tol: 1e-12 }
+
+sonify:
+  label: Pitch follows the fraction of occupied sites
+  expr: "C/R0"
+  range: [0, 1]
+  hz: [180, 720]

@@ -1,0 +1,121 @@
+schema: living-models/card@0.1
+id: purcell-effect
+title: Faster light from a nanocavity (Purcell effect)
+discipline: [quantum optics, nanophotonics, physics]
+level: graduate
+license: CC-BY-SA-4.0
+authors:
+  - name: Jorge Serrano Gutiérrez
+    affiliation: IMB-CNM (CSIC)
+summary: >-
+  An excited molecule emits light into the optical modes around it. A nanocavity packs more modes
+  into a tiny volume at the emitter's position. This local density of optical states (LDOS) is higher,
+  so the molecule emits sooner. A laser pulse excites two groups at once: emitters in free space and emitters in the cavity.
+
+parameters:
+  - { id: g0, label: Free-space decay rate,     symbol: Γ_0, unit: 1/ns,   min: 0.5,   max: 2,   default: 1,   step: 0.1 }
+  - { id: Q,  label: Cavity quality factor,     symbol: Q,   unit: "1",    min: 1,     max: 100, default: 10,  step: 1 }
+  - { id: Vn, label: "Mode volume, in units of (λ/n)³", symbol: V, unit: (λ/n)³, min: 0.001, max: 1, default: 0.1, scale: log }
+  - { id: N,  label: Emitters in each group,    symbol: N,   unit: emitters, min: 20,   max: 200, default: 100, step: 10, integer: true }
+
+mechanism:
+  type: reactions
+  description: >-
+    Each excited emitter releases one photon at a random moment, and the photon then fades from view.
+    The ideal case holds: the emitter sits at the field maximum, aligned with it, and in tune with the cavity.
+  species:
+    - { id: Xf, label: Excited emitter in free space, color: "#0072B2", initial: N }
+    - { id: Xc, label: Excited emitter in the cavity, color: "#D55E00", initial: N }
+    - { id: Pf, label: Photon from free space,        color: "#56B4E9", initial: "0", fade: true }
+    - { id: Pc, label: Photon from the cavity,        color: "#E69F00", initial: "0", fade: true }
+  reactions:
+    - { label: Free-space emission, reactants: [Xf], products: [Pf], rate: g0 }
+    - { label: Cavity emission,     reactants: [Xc], products: [Pc], rate: "g0*(1 + Fp)" }
+
+observables:
+  - { id: area,  label: Excited-time area,         unit: emitter·ns, kind: integral, expr: Xc, color: "#D55E00" }
+  - { id: tau_c, label: Measured cavity lifetime,  unit: ns,         kind: expr,     expr: "area/N", color: "#D55E00" }
+
+model:
+  equation:
+    lhs: "Γ = Γ_0 (1 +"
+    terms:
+      - text: "(3/4π²)"
+        meaning: A geometric constant from counting the modes of free space.
+        params: []
+      - text: "· Q"
+        meaning: The quality factor. A higher Q holds light longer and narrows the cavity's spectral line.
+        params: [Q]
+      - text: "/ V )"
+        meaning: The mode volume. Squeezing the light into a smaller volume raises the LDOS at the emitter. Plasmonic gaps reach V ≪ (λ/n)³.
+        params: [Vn]
+  where:
+    Fp: "3/(4*pi^2)*Q/Vn"
+    tau_free: "1/g0"
+    tau_cav: "1/(g0*(1 + Fp))"
+  timeseries:
+    - { of: Xf, expr: "N*exp(-g0*t)" }
+    - { of: Xc, expr: "N*exp(-g0*(1 + Fp)*t)" }
+  curves:
+    - id: lifetime
+      label: Cavity lifetime against quality factor
+      x: { id: Q, label: "Quality factor Q", min: 1, max: 100, current: Q }
+      ylabel: "Lifetime (ns)"
+      y: "1/(g0*(1 + 3/(4*pi^2)*Q/Vn))"
+      observable: tau_c
+
+views:
+  timeseries: { series: [Xf, Xc], window: 3, tunit: ns, ylabel: "Excited emitters" }
+
+data:
+  source: Synthetic time-resolved emission (lifetime 0.2 ns, 1000 counts at t = 0, Poisson noise). Replace it with your own decay trace.
+  synthetic: true
+  xvar: t
+  xlabel: "Time t (ns)"
+  ylabel: "Normalized emission"
+  fit: "exp(-t*g0*(1 + Fp))"
+  x: [0.0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1.0]
+  y: [0.968, 0.8, 0.63, 0.482, 0.387, 0.315, 0.218, 0.197, 0.121, 0.088, 0.082, 0.055, 0.043, 0.033, 0.033, 0.017, 0.015, 0.01, 0.015, 0.011, 0.004]
+  yerr: [0.0311, 0.0283, 0.0251, 0.022, 0.0197, 0.0177, 0.0148, 0.014, 0.011, 0.0094, 0.0091, 0.0074, 0.0066, 0.0057, 0.0057, 0.0041, 0.0039, 0.0032, 0.0039, 0.0033, 0.002]
+
+prompts:
+  - question: You shrink the mode volume tenfold, from 0.1 to 0.01 (λ/n)³. What happens to the cavity emitters?
+    set: { Vn: 0.01, Q: 10, g0: 1, N: 100 }
+    options:
+      - They emit about ten times sooner.
+      - They emit later.
+      - Nothing changes.
+    answer: 0
+    explain: >-
+      The Purcell factor rises from 7.6 to 76. The lifetime drops from 0.12 ns to 0.013 ns.
+      The orange group vanishes almost at once, while the blue group still glows.
+  - question: In one pulse, which group sends out more photons in total?
+    set: { Vn: 0.1, Q: 10, g0: 1, N: 100 }
+    options:
+      - The cavity group.
+      - The free-space group.
+      - Both send the same number. The cavity group sends them sooner.
+    answer: 2
+    explain: >-
+      Each excited emitter releases exactly one photon. The cavity changes when, not how many.
+      Under repeated pulses, though, a faster emitter can be re-excited more often. Its brightness then rises.
+  - question: You lower the quality factor to Q = 1, as in a lossy plasmonic antenna. Is the cavity still useful?
+    set: { Q: 1, Vn: 0.01, g0: 1, N: 100 }
+    options:
+      - No. Without a high Q, nothing speeds up.
+      - Yes. A tiny volume can make up for a low Q.
+    answer: 1
+    explain: >-
+      The Purcell factor depends on Q/V. Plasmonic antennas have low Q, but their gaps confine light to tiny volumes.
+      Here Q = 1 and V = 0.01 give F_P ≈ 7.6. This is the route a gold bowtie takes.
+
+checks:
+  - { name: "The Purcell factor at Q/V = 4π²/3 equals one", expr: Fp, at: { Q: 13.159472534785811, Vn: 1 }, expect: 1, tol: 1e-12 }
+  - { name: "Without a cavity, the lifetime is 1/Γ₀",     curve: lifetime, at: { Q: 0 }, expect: "1/g0", tol: 1e-12 }
+  - { name: The default cavity speeds emission 8.6-fold, expr: "tau_free/tau_cav", expect: "1 + 0.75/pi^2*100", tol: 1e-12 }
+
+sonify:
+  label: Pitch follows the excited emitters left in the cavity
+  expr: "Xc/N"
+  range: [0, 1]
+  hz: [180, 720]

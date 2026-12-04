@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Living Models · gallery</title>
+<style>/* Living Models viewer. SPDX-License-Identifier: AGPL-3.0-or-later */
+:root {
+  --ink: #1f2328; --muted: #59636e; --line: #d0d7de; --soft: #f6f8fa;
+  --panel: #ffffff; --bg: #f3f4f6; --accent: #0b5cad; --accent-ink: #ffffff;
+  --right: #1a7f37; --wrong: #b4361e; --warn-bg: #fff4d6; --warn-ink: #7a4b00; --hot: #fff2b3;
+  --radius: 10px;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--ink); background: var(--bg);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.lm { max-width: 1440px; margin: 0 auto; padding: 20px 20px 28px; }
+.lm-head h1 { font-size: 1.6rem; margin: 6px 0 6px; letter-spacing: -0.01em; }
+.lm-summary { margin: 0 0 16px; max-width: 75ch; color: var(--muted); line-height: 1.5; }
+.lm-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.lm-tag { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px; background: var(--panel); }
+.lm-tag-level { color: var(--accent); border-color: #b6d3f2; }
+.lm-body { display: grid; grid-template-columns: 300px 1fr; gap: 16px; align-items: start; }
+.lm-controls { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; }
+.lm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.lm-panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px 16px; min-width: 0; }
+.lm-h2 { font-size: 0.95rem; margin: 0 0 4px; display: flex; align-items: center; gap: 8px; }
+.lm-step { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 0.75rem; }
+.lm-sub { margin: 0 0 10px; color: var(--muted); font-size: 0.85rem; line-height: 1.4; }
+.lm-canvas { width: 100%; height: 230px; display: block; }
+.lm-mech { height: 300px; background: var(--soft); border-radius: 8px; cursor: default; }
+.lm-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; font-size: 0.82rem; color: var(--ink); }
+.lm-key { display: inline-flex; align-items: center; gap: 6px; }
+.lm-muted { color: var(--muted); }
+.lm-sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+.lm-sw-line { height: 3px; width: 18px; border-radius: 2px; }
+.lm-sw-dash { width: 18px; height: 0; border-top: 2px dashed var(--muted); }
+.lm-sw-dot { width: 12px; height: 12px; border-radius: 50%; background: #D55E00; }
+.lm-sw-shape { width: 14px; height: 14px; }
+.lm-readout { margin-top: 8px; font-size: 0.82rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.lm-bars { margin-top: 12px; }
+.lm-bar-title { font-size: 0.82rem; font-weight: 600; margin-bottom: 4px; }
+.lm-bar-track { display: flex; gap: 2px; height: 18px; background: var(--soft); border-radius: 4px; overflow: hidden; }
+.lm-bar-seg { flex: 0 0 0; flex-basis: 0; min-width: 0; transition: flex-grow 80ms linear; }
+.lm-eq { font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", Georgia, serif; font-size: 1.5rem; padding: 10px 12px; background: var(--soft); border-radius: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
+.lm-term { padding: 2px 6px; border-radius: 6px; border-bottom: 2px solid var(--accent); cursor: help; outline: none; }
+.lm-term:focus-visible { box-shadow: 0 0 0 3px #b6d3f2; }
+.lm-hot { background: var(--hot); }
+.lm-meaning { min-height: 2.6em; margin: 8px 0; font-size: 0.88rem; line-height: 1.4; }
+.lm-derived { font-size: 0.82rem; color: var(--muted); margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+.lm-curve-title { font-size: 0.82rem; font-weight: 600; margin-top: 6px; }
+.lm-data-head { margin-bottom: 6px; }
+.lm-badge { display: inline-block; font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; background: var(--soft); border: 1px solid var(--line); }
+.lm-badge.lm-warn { background: var(--warn-bg); color: var(--warn-ink); border-color: #f0d58a; }
+.lm-fit { font-size: 0.88rem; margin: 8px 0 4px; }
+.lm-source { font-size: 0.78rem; color: var(--muted); margin: 0 0 8px; }
+.lm-own summary { cursor: pointer; font-size: 0.85rem; color: var(--accent); }
+.lm-own textarea { width: 100%; font-family: ui-monospace, Menlo, monospace; font-size: 0.8rem; margin: 6px 0; }
+.lm-run { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+.lm-btn { font: inherit; font-size: 0.85rem; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+.lm-btn:hover { background: var(--soft); }
+.lm-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.lm-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.lm-primary:hover { background: #094a8c; }
+.lm-wide { width: 100%; margin-top: 8px; }
+.lm-select { font: inherit; font-size: 0.85rem; border-radius: 8px; border: 1px solid var(--line); padding: 5px 6px; background: var(--panel); }
+.lm-clock { font-size: 0.82rem; color: var(--muted); font-variant-numeric: tabular-nums; margin: 2px 0 8px; }
+.lm-hint { font-size: 0.8rem; color: var(--muted); margin: 4px 0 8px; line-height: 1.4; }
+.lm-controls .lm-h2 { margin-top: 12px; }
+.lm-param { padding: 8px 6px; border-radius: 8px; transition: background 120ms; }
+.lm-param label { display: block; font-size: 0.85rem; margin-bottom: 4px; }
+.lm-sym { font-family: Georgia, serif; font-style: italic; font-weight: 600; }
+.lm-slider { display: flex; align-items: center; gap: 6px; }
+.lm-slider input { flex: 1; min-width: 0; accent-color: var(--accent); }
+.lm-limit { font: inherit; font-size: 0.7rem; padding: 2px 5px; border-radius: 5px; border: 1px solid var(--line); background: var(--soft); color: var(--muted); cursor: pointer; }
+.lm-param output { font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.lm-prompt { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
+.lm-q { font-size: 0.9rem; line-height: 1.4; margin: 6px 0; font-weight: 600; }
+.lm-options { display: grid; gap: 6px; }
+.lm-opt { font: inherit; font-size: 0.84rem; text-align: left; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; line-height: 1.35; }
+.lm-opt.lm-chosen { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.lm-opt.lm-right { border-color: var(--right); background: #eaf6ec; }
+.lm-opt.lm-wrong { border-color: var(--wrong); background: #fbeeea; }
+.lm-opt:disabled { cursor: default; color: var(--ink); }
+.lm-verdict { font-weight: 700; margin: 10px 0 4px; font-size: 0.9rem; }
+.lm-verdict.lm-right { color: var(--right); }
+.lm-verdict.lm-wrong { color: var(--wrong); }
+.lm-explain { font-size: 0.86rem; line-height: 1.45; margin: 0 0 10px; }
+.lm-foot { margin-top: 18px; font-size: 0.75rem; color: var(--muted); text-align: center; }
+@media (max-width: 1100px) { .lm-grid { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .lm-body { grid-template-columns: 1fr; } .lm-controls { position: static; max-height: none; } }
+
+.gal { max-width: 960px; margin: 0 auto; padding: 28px 20px; }
+.gal h1 { font-size: 1.8rem; margin: 0 0 6px; }
+.gal > p { color: var(--muted); max-width: 70ch; line-height: 1.5; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; margin-top: 18px; }
+.card { display: block; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; color: inherit; text-decoration: none; }
+.card:hover { border-color: var(--accent); }
+.card h2 { font-size: 1.05rem; margin: 8px 0 6px; }
+.card p { font-size: 0.85rem; color: var(--muted); line-height: 1.45; margin: 0; }
+.gal > p.lm-foot { max-width: none; margin-top: 24px; }
+</style>
+</head>
+<body>
+<div class="gal">
+<h1>Living Models</h1>
+<p>Each card shows one concept at four linked levels: the mechanism, the pattern that emerges, the model equation, and data. Predict, move a slider, and compare.</p>
+<div class="cards">
+<a class="card" href="biomarker-binding.html"><div class="lm-tags"><span class="lm-tag">biosensing</span><span class="lm-tag">physical chemistry</span><span class="lm-tag">medicine</span></div><h2>Biomarkers binding to a sensor surface (Langmuir)</h2><p>A sensor surface carries a fixed number of receptor sites. Biomarker molecules land on free sites and leave again. The fraction of occupied sites sets the signal. One number, K_D, decides how much biomarker the sensor needs to see anything.</p></a>
+<a class="card" href="bowtie-coupling.html"><div class="lm-tags"><span class="lm-tag">plasmonics</span><span class="lm-tag">nanophotonics</span><span class="lm-tag">physics</span></div><h2>A gold bowtie as two coupled plasmons</h2><p>A bowtie antenna is two gold triangles that point at each other across a small gap. Each triangle holds a plasmon, an electron cloud that rings like a mass on a spring. Across the gap the two clouds pull on each other. The pull splits one resonance into two modes and concentrates light in the gap.</p></a>
+<a class="card" href="damped-oscillator.html"><div class="lm-tags"><span class="lm-tag">physics</span><span class="lm-tag">engineering</span></div><h2>The damped harmonic oscillator</h2><p>A mass on a spring slides against friction. Two forces act on it. The spring pulls it back toward rest. Friction opposes its motion and drains energy. Their contest decides whether the mass rings, creeps, or stops.</p></a>
+<a class="card" href="diagnostic-roc.html"><div class="lm-tags"><span class="lm-tag">medicine</span><span class="lm-tag">biosensing</span><span class="lm-tag">statistics</span></div><h2>From sensor signal to diagnosis (ROC and predictive value)</h2><p>A sensor reads a biomarker in each patient. Healthy and ill people give overlapping signals, because of biology and sensor noise. A threshold splits them into positive and negative. How useful a positive result is depends on the separation d′ and on how common the disease is.</p></a>
+<a class="card" href="diffusion-walk.html"><div class="lm-tags"><span class="lm-tag">physics</span><span class="lm-tag">biology</span><span class="lm-tag">chemistry</span></div><h2>Diffusion as a random walk</h2><p>A molecule in water is jostled by its neighbors and steps in random directions. Its steps cancel more often than they add. After N steps it has gone only about √N steps from its start. This is why diffusion is fast over a micrometer and slow over a centimeter, and why a biomarker can take a long time to find a small sensor.</p></a>
+<a class="card" href="fano-resonance.html"><div class="lm-tags"><span class="lm-tag">plasmonics</span><span class="lm-tag">nanophotonics</span><span class="lm-tag">physics</span></div><h2>Fano resonance from a bright and a dark mode</h2><p>Light drives a broad, bright plasmon. Nearby sits a narrow dark mode that light cannot reach directly. The two modes pull on each other. Near the dark mode's frequency, the dark mode pushes back on the bright one and nearly stops it. A sharp, asymmetric dip appears inside the broad peak.</p></a>
+<a class="card" href="michaelis-menten.html"><div class="lm-tags"><span class="lm-tag">biochemistry</span><span class="lm-tag">biology</span><span class="lm-tag">chemistry</span></div><h2>Enzyme kinetics (Michaelis–Menten)</h2><p>Enzymes grab substrate molecules, hold them briefly, and release product. Each enzyme serves one substrate at a time. When every enzyme is busy, extra substrate cannot raise the rate. The curve saturates.</p></a>
+<a class="card" href="phonon-chain.html"><div class="lm-tags"><span class="lm-tag">solid-state physics</span><span class="lm-tag">phonons</span><span class="lm-tag">materials</span></div><h2>Phonons in a chain of two kinds of atoms</h2><p>A crystal with two atoms per cell, such as silicon carbide, vibrates in waves called phonons. In acoustic waves, neighbors move together, as in sound. In optical waves, neighbors move against each other, and light can couple to them. Between the two branches lies a gap where no wave can travel. The masses and the bond stiffness set every frequency.</p></a>
+<a class="card" href="photodamage-budget.html"><div class="lm-tags"><span class="lm-tag">biophotonics</span><span class="lm-tag">quantum sensing</span><span class="lm-tag">biology</span></div><h2>The photon budget of a living sample</h2><p>More photons give a sharper measurement, but every photon risks harming a living cell. Too few photons give a noisy value. Too many destroy the sample. Between them lies a best dose. Squeezed light raises the precision at that dose without adding harm.</p></a>
+<a class="card" href="plasmon-oscillator.html"><div class="lm-tags"><span class="lm-tag">plasmonics</span><span class="lm-tag">nanophotonics</span><span class="lm-tag">physics</span></div><h2>A plasmon as a driven oscillator</h2><p>Light shakes the free electrons of a gold nanoparticle. The positive ions pull the electron cloud back, much as a spring does. Losses in the metal damp the motion. Near resonance a weak light field drives a large oscillation, and this oscillation concentrates the field that Raman sensing needs.</p></a>
+<a class="card" href="purcell-effect.html"><div class="lm-tags"><span class="lm-tag">quantum optics</span><span class="lm-tag">nanophotonics</span><span class="lm-tag">physics</span></div><h2>Faster light from a nanocavity (Purcell effect)</h2><p>An excited molecule emits light into the optical modes around it. A nanocavity packs more modes into a tiny volume at the emitter's position. This local density of optical states (LDOS) is higher, so the molecule emits sooner. A laser pulse excites two groups at once: emitters in free space and emitters in the cavity.</p></a>
+<a class="card" href="quantum-limits.html"><div class="lm-tags"><span class="lm-tag">quantum metrology</span><span class="lm-tag">quantum sensing</span><span class="lm-tag">physics</span></div><h2>Measuring a phase: shot-noise limit, squeezing, and the Heisenberg limit</h2><p>An interferometer turns a tiny phase shift, such as one from a biomarker, into a change in how photons split between two detectors. Each photon chooses at random, so every estimate of the phase scatters. Ordinary light reaches the shot-noise limit, 1/√N. Squeezed light beats it. Quantum mechanics allows nothing better than 1/N, the Heisenberg limit.</p></a>
+<a class="card" href="qubit-bloch.html"><div class="lm-tags"><span class="lm-tag">quantum physics</span><span class="lm-tag">quantum sensing</span><span class="lm-tag">quantum computing</span></div><h2>A qubit on the Bloch sphere (Rabi oscillations)</h2><p>A two-level quantum system, a qubit, can be drawn as an arrow inside a sphere. The south pole is the ground state and the north pole the excited state. A resonant drive turns the arrow from pole to pole. Detuning tilts the turning axis. Relaxation and dephasing shrink the arrow toward the center, where all quantum information is lost.</p></a>
+<a class="card" href="raman-linewidth.html"><div class="lm-tags"><span class="lm-tag">solid-state physics</span><span class="lm-tag">spectroscopy</span><span class="lm-tag">phonons</span></div><h2>Raman linewidth and phonon lifetime</h2><p>A short laser pulse sets the atoms of a crystal ringing in one optical phonon mode. The ringing fades because the phonon decays into two lower-energy phonons, an anharmonic process. A short lifetime in time means a broad line in the Raman spectrum. Heat speeds the decay, so lines broaden as the crystal warms.</p></a>
+<a class="card" href="sers-hotspots.html"><div class="lm-tags"><span class="lm-tag">plasmonics</span><span class="lm-tag">spectroscopy</span><span class="lm-tag">nanofabrication</span></div><h2>SERS hot spots and reproducibility</h2><p>Surface-enhanced Raman scattering (SERS) grows as the fourth power of the local field. A slightly narrower gap gives a much stronger field, and so a far stronger signal. Fabrication never makes every gap the same. A few unusually narrow gaps, the hot spots, can then dominate the signal of a whole chip and make measurements hard to reproduce.</p></a>
+<a class="card" href="shot-noise.html"><div class="lm-tags"><span class="lm-tag">quantum optics</span><span class="lm-tag">spectroscopy</span><span class="lm-tag">metrology</span></div><h2>Photon shot noise</h2><p>Even a perfectly steady laser delivers photons at random moments. Count them in equal time windows, and the counts scatter. The scatter grows as the square root of the mean. This shot noise sets the floor for every optical sensor that uses ordinary light.</p></a>
+<a class="card" href="sir-epidemic.html"><div class="lm-tags"><span class="lm-tag">epidemiology</span><span class="lm-tag">public health</span><span class="lm-tag">mathematics</span></div><h2>An epidemic in a closed population (SIR model)</h2><p>Each person is susceptible, infected, or recovered. Contacts between susceptible and infected people spread the disease. Infected people recover at a steady rate. One number, R₀ = β/γ, decides whether an outbreak grows or dies out.</p></a>
+<a class="card" href="squeezed-light.html"><div class="lm-tags"><span class="lm-tag">quantum optics</span><span class="lm-tag">quantum sensing</span><span class="lm-tag">physics</span></div><h2>Squeezed light in phase space</h2><p>Every light field has two quadratures, X and P, like the cosine and sine parts of a wave. Quantum mechanics forbids both to be quiet at once. Squeezed light makes one quadrature quieter than shot noise by making the other noisier. Losses mix ordinary vacuum noise back in, so squeezing survives only in efficient systems.</p></a>
+<a class="card" href="srs-vs-cars.html"><div class="lm-tags"><span class="lm-tag">spectroscopy</span><span class="lm-tag">nonlinear optics</span><span class="lm-tag">biophotonics</span></div><h2>Coherent Raman signals compared (SRS and CARS)</h2><p>Two coherent Raman methods probe the same vibration. CARS detects new light, and its intensity grows as the square of the number of molecules. A non-resonant background from the medium adds to it and distorts the line. SRS detects a change in a laser beam. It grows in step with the number of molecules and carries no non-resonant background.</p></a>
+<a class="card" href="stimulated-raman.html"><div class="lm-tags"><span class="lm-tag">spectroscopy</span><span class="lm-tag">quantum optics</span><span class="lm-tag">biophotonics</span></div><h2>Spontaneous and stimulated Raman scattering</h2><p>A pump photon can lose energy to a molecular vibration and leave as a Stokes photon. Alone, this happens rarely and at random. Stokes photons already present invite more such events, each one copying a photon into the same mode. Stimulated Raman spectroscopy (SRS) reads this gain on a Stokes beam. The beam's own noise limits what it can detect.</p></a>
+</div>
+<p class="lm-foot">Code AGPL-3.0-or-later · cards CC BY-SA 4.0</p>
+</div>
+</body>
+</html>

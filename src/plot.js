@@ -128,6 +128,25 @@ export class Plot {
     if (label) this.series.push({ xs, ys, color, label });
   }
 
+  /** Bars centered on xs, each of the given width. Outline only when `outline` is true. */
+  bars(xs, hs, width, color, { outline = false, label = '' } = {}) {
+    const c = this.ctx;
+    for (let i = 0; i < xs.length; i++) {
+      if (!(hs[i] > 0)) continue;
+      const x0 = this.X(xs[i] - width / 2) + 1, x1 = this.X(xs[i] + width / 2) - 1;
+      const y0 = this.Y(0), y1 = this.Y(hs[i]);
+      if (outline) {
+        c.strokeStyle = color; c.lineWidth = 2;
+        c.beginPath(); c.moveTo(x0, y0); c.lineTo(x0, y1); c.lineTo(x1, y1); c.lineTo(x1, y0); c.stroke();
+      } else {
+        c.fillStyle = color; c.globalAlpha = 0.85;
+        c.beginPath(); c.roundRect(x0, y1, Math.max(1, x1 - x0), y0 - y1, [3, 3, 0, 0]); c.fill();
+        c.globalAlpha = 1;
+      }
+    }
+    if (label) this.series.push({ xs, ys: hs, color, label });
+  }
+
   vline(x, color, label = '') {
     const c = this.ctx;
     c.strokeStyle = color; c.lineWidth = 1; c.setLineDash([4, 4]);

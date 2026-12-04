@@ -1,7 +1,7 @@
 // Living Models: simulation core. No DOM code lives here.
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { evaluate, compile, applyWhere, bisect, symbols } from './expr.js';
+import { evaluate, compile, applyWhere, bisect, symbols, setRandom } from './expr.js';
 
 /** Seeded random generator (mulberry32). */
 export function rng(seed = 1) {
@@ -71,6 +71,23 @@ export class ReactionSim {
     }
     this.rates = this.mech.reactions.map((r) => evaluate(r.rate, this.scope));
     this.mean = { ...this.counts };
+    // Optional counting bins: the number of new agents of one species per time window.
+    this.samples = [];
+    this.sampleCount = 0;
+    this.bins = this.mech.bins ? { species: this.mech.bins.species, width: evaluate(this.mech.bins.width, this.scope), start: 0, count: 0 } : null;
+  }
+
+  /** Close every counting bin that ends at or before time t. */
+  closeBins(t) {
+    const b = this.bins;
+    while (t >= b.start + b.width) {
+      this.samples.push({ count: b.count });
+      this.sampleCount++;
+      b.start += b.width;
+      b.count = 0;
+    }
+    const max = this.mech.max_samples ?? 2000;
+    if (this.samples.length > max) this.samples.splice(0, this.samples.length - max);
   }
 
   /** Change parameters without a restart. Rates and clamped counts follow. */
@@ -95,24 +112,37 @@ export class ReactionSim {
     }
   }
 
-  /** Advance stochastic and mean-field states to time t + dt. Return fired events. */
+  /**
+   * Advance stochastic and mean-field states to time t + dt. Return fired events.
+   * One call fires at most 200 000 events, so a page never freezes. If it reaches that limit,
+   * the clock stops where the last event fired, and the next call carries on from there.
+   */
   advance(dt, { stochastic = true } = {}) {
-    const tEnd = this.t + dt;
+    let tEnd = this.t + dt;
     const events = [];
     let t = this.t;
     const rx = this.mech.reactions;
     // Stochastic path (Gillespie direct method).
-    for (let guard = 0; stochastic && guard < 200000; guard++) {
-      const a = rx.map((r, i) => propensity(r, this.rates[i], this.counts));
-      const a0 = a.reduce((s, v) => s + v, 0);
-      if (a0 <= 0) { t = tEnd; break; }
-      const tau = -Math.log(1 - this.random()) / a0;
-      if (t + tau > tEnd) { t = tEnd; break; }
-      t += tau;
-      let u = this.random() * a0, i = 0;
-      while (u > a[i] && i < a.length - 1) { u -= a[i]; i++; }
-      this.apply(i, this.counts, true);
-      events.push({ reaction: i, t });
+    if (stochastic) {
+      let done = false;
+      for (let guard = 0; guard < 200000; guard++) {
+        const a = rx.map((r, i) => propensity(r, this.rates[i], this.counts));
+        const a0 = a.reduce((s, v) => s + v, 0);
+        if (a0 <= 0) { done = true; break; }
+        const tau = -Math.log(1 - this.random()) / a0;
+        if (t + tau > tEnd) { done = true; break; }
+        t += tau;
+        let u = this.random() * a0, i = 0;
+        while (u > a[i] && i < a.length - 1) { u -= a[i]; i++; }
+        if (this.bins) {
+          this.closeBins(t);
+          this.bins.count += rx[i].products.filter((sp) => sp === this.bins.species).length;
+        }
+        this.apply(i, this.counts, true);
+        events.push({ reaction: i, t });
+      }
+      if (!done) { tEnd = t; dt = tEnd - this.t; }
+      if (this.bins) this.closeBins(tEnd);
     }
     // Mean-field path (mass-action ODE, same clamps).
     const ids = this.mech.species.map((s) => s.id);
@@ -126,11 +156,13 @@ export class ReactionSim {
       });
       return ids.map((id) => d[id]);
     };
-    const n = Math.max(1, Math.ceil(dt / this.odeStep()));
-    let y = ids.map((id) => this.mean[id]);
-    const h = dt / n;
-    for (let k = 0; k < n; k++) y = rk4(f, this.t + k * h, y, h);
-    ids.forEach((id, j) => { this.mean[id] = y[j]; });
+    if (dt > 0) {
+      const n = Math.max(1, Math.ceil(dt / this.odeStep()));
+      let y = ids.map((id) => this.mean[id]);
+      const h = dt / n;
+      for (let k = 0; k < n; k++) y = rk4(f, this.t + k * h, y, h);
+      ids.forEach((id, j) => { this.mean[id] = y[j]; });
+    }
     this.t = tEnd;
     return events;
   }
@@ -145,7 +177,7 @@ export class ReactionSim {
     return fastest > 0 ? 0.02 / fastest : 0.01;
   }
 
-  values() { return { ...this.scope, ...this.counts, t: this.t }; }
+  values() { return { ...this.scope, ...this.counts, t: this.t, samples: this.sampleCount }; }
   meanValues() { return { ...this.scope, ...this.mean, t: this.t }; }
 }
 
@@ -203,6 +235,8 @@ export class OdeSim {
 
 /** Parameters that set initial conditions. Changing one forces a restart. */
 export function restartParams(card) {
+  // Statistics over many trials would mix old and new settings. Restart on any change.
+  if (card.mechanism.type === 'sampler' || card.mechanism.bins) return new Set(card.parameters.map((p) => p.id));
   const out = new Set();
   const list = card.mechanism.type === 'reactions'
     ? card.mechanism.species.filter((s) => !s.clamp).map((s) => s.initial)
@@ -211,8 +245,89 @@ export function restartParams(card) {
   return out;
 }
 
+// ---------------------------------------------------------------------------
+// Samplers: repeated random trials, such as measurements, patients, or photons.
+// ---------------------------------------------------------------------------
+
+export class SamplerSim {
+  constructor(card, values, seed = 1) {
+    this.card = card;
+    this.mech = card.mechanism;
+    this.random = rng(seed);
+    this.vars = this.mech.variables.map((v) => ({ id: v.id, f: compile(v.expr) }));
+    this.reset(values);
+  }
+
+  reset(values) {
+    this.scope = paramScope(this.card, values);
+    this.t = 0;
+    this.acc = 0;
+    this.samples = [];
+    this.sampleCount = 0;
+    this.last = {};
+  }
+
+  update(values) { this.scope = paramScope(this.card, values); }
+
+  /** Draw one trial. Each variable may use the parameters and the variables before it. */
+  draw() {
+    setRandom(this.random);
+    const s = { ...this.scope, t: this.t, trial: this.sampleCount };
+    const out = {};
+    for (const v of this.vars) { s[v.id] = v.f(s); out[v.id] = s[v.id]; }
+    setRandom(Math.random);
+    return out;
+  }
+
+  advance(dt) {
+    const rate = evaluate(this.mech.rate, this.scope);
+    this.acc += rate * dt;
+    const n = Math.min(Math.floor(this.acc), 5000);
+    this.acc -= Math.floor(this.acc);
+    const events = [];
+    for (let i = 0; i < n; i++) {
+      const smp = this.draw();
+      this.samples.push(smp);
+      this.sampleCount++;
+      this.last = smp;
+      events.push({ sample: smp });
+    }
+    const max = this.mech.max_samples ?? 2000;
+    if (this.samples.length > max) this.samples.splice(0, this.samples.length - max);
+    this.t += dt;
+    return events;
+  }
+
+  values() { return { ...this.scope, ...this.last, t: this.t, samples: this.sampleCount }; }
+  meanValues() { return null; }
+}
+
 export function makeSim(card, values, seed) {
-  return card.mechanism.type === 'reactions' ? new ReactionSim(card, values, seed) : new OdeSim(card, values);
+  const type = card.mechanism.type;
+  if (type === 'reactions') return new ReactionSim(card, values, seed);
+  if (type === 'sampler') return new SamplerSim(card, values, seed);
+  return new OdeSim(card, values);
+}
+
+/** Statistic of an expression over recent samples, optionally filtered. */
+export function sampleStat(samples, scope, { of, where, stat = 'mean', last }) {
+  const f = compile(of ?? '1');
+  const w = where ? compile(where) : null;
+  const list = last ? samples.slice(-last) : samples;
+  let n = 0, sum = 0, sum2 = 0;
+  for (const smp of list) {
+    const s = { ...scope, ...smp };
+    if (w && !w(s)) continue;
+    const v = f(s);
+    n++; sum += v; sum2 += v * v;
+  }
+  if (stat === 'count') return n;
+  if (n === 0) return NaN;
+  const mean = sum / n;
+  if (stat === 'mean' || stat === 'frac') return mean;
+  if (n < 2) return NaN;
+  const variance = Math.max(0, (sum2 - n * mean * mean) / (n - 1));
+  return stat === 'var' ? variance : Math.sqrt(variance);
 }
 
 /** Deterministic model trajectory of one variable, sampled at the given times. */
@@ -253,6 +368,7 @@ export class Observer {
     this.lastScope = null;
     this.crossings = {};
     this.prevSign = {};
+    this.seen = {};
     this.out = {};
   }
 
@@ -276,6 +392,12 @@ export class Observer {
         const dt = this.lastScope ? t - this.lastScope.t : 0;
         this.integrals[o.id] = (this.integrals[o.id] ?? 0) + 0.5 * (v + prev) * dt;
         this.out[o.id] = this.integrals[o.id];
+      } else if (o.kind === 'sample') {
+        if (sim.samples && (sim.sampleCount !== this.seen[o.id])) {
+          this.out[o.id] = sampleStat(sim.samples, sim.scope, o);
+          this.seen[o.id] = sim.sampleCount;
+        }
+        this.out[o.id] ??= NaN;
       } else if (o.kind === 'frequency') {
         const x = s[o.of];
         const sign = Math.sign(x);

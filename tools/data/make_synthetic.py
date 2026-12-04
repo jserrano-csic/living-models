@@ -72,6 +72,48 @@ c = rng.poisson(rate * 10)
 out["raman"] = dict(x=nS.tolist(), y=(c / 10).round(2).tolist(),
                     yerr=(np.sqrt(np.maximum(c, 1)) / 10).round(2).tolist(), truth=dict(k=k))
 
+# --- Batch 2 ------------------------------------------------------------------
+c_nm_fs = 299.792458
+
+# Bowtie bonding-mode wavelength against gap: omega0 = 2.8 rad/fs, kappa = 450, noise 5 nm.
+d = np.array([5, 6, 7, 8, 10, 12, 15, 20, 25, 30, 40], float)
+lam = 2 * np.pi * c_nm_fs / np.sqrt(2.8**2 - 450 / d**3)
+out["bowtie"] = dict(x=d.tolist(), y=np.round(lam + rng.normal(0, 5, d.size), 1).tolist(), yerr=[5.0] * d.size,
+                     truth=dict(omega0=2.8, kappa=450))
+
+# Detector SNR against mean photon number, with 10 % technical noise on top of shot noise.
+mu = np.array([2, 5, 10, 15, 20, 30, 40, 50, 60], float)
+snr = mu / np.sqrt(mu + (0.1 * mu) ** 2)   # technical noise grows in step with power
+snr_obs = snr * (1 + rng.normal(0, 0.03, mu.size))
+out["shot_noise"] = dict(x=mu.tolist(), y=np.round(snr_obs, 3).tolist(), yerr=np.round(0.03 * snr, 3).tolist(),
+                         truth=dict(excess_fraction=0.1))
+
+# Measured squeezing against total efficiency: r = 1.0, noise 0.2 dB.
+eta = np.array([0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95])
+dB = 10 * np.log10(eta * np.exp(-2.0) + 1 - eta)
+out["squeezing"] = dict(x=eta.tolist(), y=np.round(dB + rng.normal(0, 0.2, eta.size), 2).tolist(), yerr=[0.2] * eta.size,
+                        truth=dict(r=1.0))
+
+# Phase uncertainty against photons per trial: r = 0.5, 5 % scatter.
+Nph = np.array([10, 20, 50, 100, 200, 400, 700, 1000], float)
+dphi = np.exp(-0.5) / np.sqrt(Nph)
+out["phase"] = dict(x=Nph.tolist(), y=np.round(dphi * (1 + rng.normal(0, 0.05, Nph.size)), 4).tolist(),
+                    yerr=np.round(0.05 * dphi, 4).tolist(), truth=dict(r=0.5))
+
+# ROC points of a biomarker assay: d' = 1.3, 100 cases and 100 controls per threshold.
+from scipy.stats import norm
+thr = np.array([2.5, 2.0, 1.5, 1.0, 0.5, 0.0, -0.5, -1.0])
+fpr_true, tpr_true = 1 - norm.cdf(thr), 1 - norm.cdf(thr - 1.3)
+fpr = rng.binomial(100, fpr_true) / 100
+tpr = rng.binomial(100, tpr_true) / 100
+out["roc"] = dict(x=fpr.tolist(), y=tpr.tolist(), yerr=np.round(np.sqrt(np.maximum(tpr * (1 - tpr), 0.01) / 100), 3).tolist(),
+                  truth=dict(dprime=1.3))
+
+# Reference values for checks.
+sens = 1 - norm.cdf(1.5 - 3); spec = norm.cdf(1.5)
+out["ppv_check"] = sens * 0.01 / (sens * 0.01 + (1 - spec) * 0.99)
+out["auc_d3"] = norm.cdf(3 / np.sqrt(2))
+
 # Reference value for the SIR final-size check, from the Lambert W closed form.
 from scipy.special import lambertw
 R0 = 2.0

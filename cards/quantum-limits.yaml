@@ -1,0 +1,140 @@
+schema: living-models/card@0.1
+id: quantum-limits
+title: "Measuring a phase: shot-noise limit, squeezing, and the Heisenberg limit"
+discipline: [quantum metrology, quantum sensing, physics]
+level: graduate
+license: CC-BY-SA-4.0
+authors:
+  - name: Jorge Serrano Gutiérrez
+    affiliation: IMB-CNM (CSIC)
+summary: >-
+  An interferometer turns a tiny phase shift, such as one from a biomarker, into a change in how photons split between two detectors.
+  Each photon chooses at random, so every estimate of the phase scatters. Ordinary light reaches the shot-noise limit, 1/√N.
+  Squeezed light beats it. Quantum mechanics allows nothing better than 1/N, the Heisenberg limit.
+
+parameters:
+  - { id: Nph, label: Photons per trial,   symbol: N, unit: photons, min: 10,  max: 1000, default: 100,  step: 10, integer: true }
+  - { id: phi, label: True phase,          symbol: φ, unit: rad,     min: 0.5, max: 2.6,  default: 1.57, step: 0.01 }
+  - { id: r,   label: Squeezing parameter, symbol: r, unit: "1",     min: 0,   max: 1.2,  default: 0,    step: 0.05 }
+
+mechanism:
+  type: sampler
+  description: >-
+    In each trial N photons cross the interferometer. Each reaches detector A with probability (1 + cos φ)/2.
+    The trial's estimate inverts that relation. With squeezed vacuum in the unused port, the split becomes less random
+    than a coin toss. Here a Gaussian model describes it, valid while N ≫ sinh² r.
+  rate: "25"
+  max_samples: 1200
+  variables:
+    - { id: p,   expr: "(1 + cos(phi))/2" }
+    - { id: k,   label: Photons at detector A, expr: "ifelse(r > 0, min(Nph, max(0, round(Nph*p + sqrt(Nph*p*(1 - p))*exp(-r)*gauss()))), binom(Nph, p))" }
+    - { id: est, label: Phase estimate, expr: "acos(min(1, max(-1, 2*k/Nph - 1)))" }
+  render:
+    kind: buckets
+    hits: k
+    total: Nph
+    labels: [Detector A, Detector B]
+
+observables:
+  - { id: sd_est,   label: Spread of the estimates, unit: rad, kind: sample, of: est, stat: sd, last: 400, color: "#D55E00" }
+  - { id: mean_est, label: Mean estimate,           unit: rad, kind: sample, of: est, stat: mean, last: 400, color: "#0072B2" }
+
+model:
+  equation:
+    lhs: "Δφ ≥"
+    terms:
+      - text: "(M F_Q)^{−1/2}"
+        meaning: The quantum Cramér–Rao bound. M repeated trials and the quantum Fisher information F_Q of the light set the best possible precision.
+        params: []
+      - text: "F_Q = N"
+        meaning: Ordinary (coherent) light. F_Q equals the photon number, which gives the shot-noise limit Δφ = 1/√N per trial.
+        params: [Nph]
+      - text: "≈ N e^{2r}"
+        meaning: Squeezed vacuum in the unused port. While N ≫ sinh² r, F_Q grows to about N e^{2r}, and precision improves by e^{−r}.
+        params: [r]
+      - text: "≤ N²"
+        meaning: The Heisenberg limit. No state of N photons can do better than Δφ = 1/N.
+        params: []
+  where:
+    s_model: "exp(-r)/sqrt(Nph)"
+    sql: "1/sqrt(Nph)"
+    heis: "1/Nph"
+    squeeze_dB: "-20*r/ln(10)"
+  timeseries:
+    - { of: sd_est,   expr: s_model }
+    - { of: mean_est, expr: phi }
+  curves:
+    - id: scaling
+      label: Phase uncertainty against photons per trial
+      x: { id: Nph, label: "Photons per trial N", min: 10, max: 1000, current: Nph }
+      ylabel: "Phase uncertainty Δφ (rad)"
+      y: "exp(-r)/sqrt(Nph)"
+      observable: sd_est
+      overlays:
+        - { label: Shot-noise limit 1/√N, y: "1/sqrt(Nph)", color: "#0072B2" }
+        - { label: Heisenberg limit 1/N,  y: "1/Nph",       color: "#009E73" }
+
+views:
+  timeseries: { series: [sd_est], window: 40, tunit: s, ylabel: "Spread of the estimates (rad)" }
+  histogram:
+    title: Phase estimates from recent trials
+    value: est
+    min: 0
+    max: 3.2
+    bins: 40
+    xlabel: "Estimated phase (rad)"
+    models:
+      - { label: Model, density: "exp(-(x - phi)^2/(2*s_model^2))/sqrt(2*pi*s_model^2)" }
+
+data:
+  source: Synthetic phase uncertainties measured with squeezed light (r = 0.5, 5 % scatter). Replace them with your own.
+  synthetic: true
+  xvar: Nph
+  xlabel: "Photons per trial N"
+  ylabel: "Phase uncertainty Δφ (rad)"
+  fit: "exp(-r)/sqrt(Nph)"
+  x: [10.0, 20.0, 50.0, 100.0, 200.0, 400.0, 700.0, 1000.0]
+  y: [0.188, 0.1327, 0.0811, 0.0595, 0.0454, 0.0292, 0.0228, 0.0185]
+  yerr: [0.0096, 0.0068, 0.0043, 0.003, 0.0021, 0.0015, 0.0011, 0.001]
+
+prompts:
+  - question: You raise the photons per trial from 100 to 400. What happens to the spread of the estimates?
+    set: { Nph: 400, phi: 1.57, r: 0 }
+    options:
+      - It falls fourfold.
+      - It halves.
+      - It stays the same.
+    answer: 1
+    explain: >-
+      The spread follows 1/√N. Four times the photons halve it, from 0.10 to 0.05 rad.
+  - question: You keep 100 photons and add squeezing r = 0.69 (6 dB). What happens to the spread?
+    set: { Nph: 100, phi: 1.57, r: 0.69 }
+    options:
+      - It halves, as if you had used four times the light.
+      - It stays the same.
+      - It doubles.
+    answer: 0
+    explain: >-
+      e^{−0.69} = 0.5. Squeezing buys the precision of four times the photons without sending them through the sample.
+      Fragile biological samples cannot take much light, so this matters for biomarker sensing.
+  - question: Without squeezing, you move the true phase to 0.6 rad. Does the spread change?
+    set: { Nph: 100, phi: 0.6, r: 0 }
+    options:
+      - It grows a lot.
+      - It stays near 1/√N.
+      - It drops to zero.
+    answer: 1
+    explain: >-
+      Near the edges the photons split less evenly, but the signal also changes faster with the phase. The two effects cancel,
+      so the spread stays at 1/√N = 0.10 rad.
+
+checks:
+  - { name: Shot-noise limit at 100 photons is 0.1 rad, curve: scaling, at: { Nph: 100, r: 0 }, expect: 0.1, tol: 1e-12 }
+  - { name: "r = ln 2 halves the uncertainty", curve: scaling, at: { Nph: 100, r: 0.6931471805599453 }, expect: 0.05, tol: 1e-12 }
+  - { name: "Squeezing r = 0.69 is 6 dB", expr: squeeze_dB, at: { r: 0.6907755278982137 }, expect: -6, tol: 1e-12 }
+
+sonify:
+  label: Pitch follows the spread of the estimates
+  expr: sd_est
+  range: [0, 0.3]
+  hz: [720, 180]

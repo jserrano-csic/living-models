@@ -1,0 +1,147 @@
+schema: living-models/card@0.1
+id: squeezed-light
+title: Squeezed light in phase space
+discipline: [quantum optics, quantum sensing, physics]
+level: graduate
+license: CC-BY-SA-4.0
+authors:
+  - name: Jorge Serrano Gutiérrez
+    affiliation: IMB-CNM (CSIC)
+summary: >-
+  Every light field has two quadratures, X and P, like the cosine and sine parts of a wave. Quantum mechanics forbids
+  both to be quiet at once. Squeezed light makes one quadrature quieter than shot noise by making the other noisier.
+  Losses mix ordinary vacuum noise back in, so squeezing survives only in efficient systems.
+
+parameters:
+  - { id: r,         label: Squeezing parameter,          symbol: r,  unit: "1",  min: 0, max: 1.5, default: 0.8, step: 0.05 }
+  - { id: eta,       label: Efficiency (light that survives), symbol: η, unit: "1", min: 0, max: 1, default: 0.9, step: 0.01 }
+  - { id: theta_deg, label: Squeezing angle,              symbol: θ,  unit: deg,  min: 0, max: 180, default: 0, step: 5 }
+  - { id: alpha,     label: Signal amplitude,             symbol: α,  unit: "√(shot noise)", min: 0, max: 3, default: 0, step: 0.1 }
+
+mechanism:
+  type: sampler
+  description: >-
+    Each dot is one homodyne measurement of the field, plotted at its two quadratures. Units are set so that vacuum
+    noise has a spread of 1 in every direction. The model is a Gaussian state, mixed with vacuum by the loss.
+  rate: "60"
+  max_samples: 1500
+  variables:
+    - { id: n1, expr: "gauss()" }
+    - { id: n2, expr: "gauss()" }
+    - { id: a,  expr: "sqrt(Vs)*n1" }
+    - { id: b,  expr: "sqrt(Va)*n2" }
+    - { id: X,  label: Amplitude quadrature, expr: "alpha + cos(th)*a - sin(th)*b" }
+    - { id: P,  label: Phase quadrature,     expr: "sin(th)*a + cos(th)*b" }
+  render:
+    kind: scatter
+    equal: true
+    x: X
+    y: P
+    xrange: [-5, 7]
+    yrange: [-5, 5]
+    xlabel: "Amplitude quadrature X"
+    ylabel: "Phase quadrature P"
+    circle: { r: "1", label: "Vacuum noise (1σ)" }
+    ellipse: { cx: alpha, cy: "0", a: "sqrt(Vs)", b: "sqrt(Va)", angle: th, label: "This state (1σ)" }
+    classes: [ { label: Measurement, color: "#0072B2" } ]
+    keep: 500
+
+observables:
+  - { id: varX, label: Measured variance of X, unit: "shot noise", kind: sample, of: X, stat: var, last: 600, color: "#0072B2" }
+  - { id: dB,   label: Noise of X,             unit: dB,           kind: expr, expr: "10*log10(varX)", color: "#0072B2" }
+
+model:
+  equation:
+    lhs: "V_X ="
+    terms:
+      - text: "η e^{−2r}"
+        meaning: The squeezed part. Squeezing r quiets one quadrature by e^{−2r}. Only the fraction η that survives the losses keeps it.
+        params: [r, eta]
+      - text: "+ (1 − η)"
+        meaning: Every loss, from absorption in gold to an imperfect detector, swaps squeezed light for ordinary vacuum noise.
+        params: [eta]
+  where:
+    Vs: "eta*exp(-2*r) + 1 - eta"
+    Va: "eta*exp(2*r) + 1 - eta"
+    th: "theta_deg*pi/180"
+    VX: "Vs*cos(th)^2 + Va*sin(th)^2"
+    dBX: "10*log10(VX)"
+  timeseries:
+    - { of: dB, expr: dBX }
+  curves:
+    - id: lossplot
+      label: Noise against efficiency
+      x: { id: eta, label: "Efficiency η", min: 0, max: 1, current: eta }
+      ylabel: "Noise relative to shot noise (dB)"
+      y: "10*log10(eta*exp(-2*r) + 1 - eta)"
+      observable: dB
+      overlays:
+        - { label: Anti-squeezed quadrature, y: "10*log10(eta*exp(2*r) + 1 - eta)", color: "#D55E00" }
+        - { label: Shot-noise limit,         y: "0",                                color: "#59636e" }
+
+views:
+  timeseries: { series: [dB], window: 30, tunit: s, ylabel: "Noise of X (dB)" }
+  histogram:
+    title: Measured values of X
+    value: X
+    min: -5
+    max: 7
+    bins: 48
+    xlabel: "Amplitude quadrature X"
+    models:
+      - { label: This state, density: "exp(-(x - alpha)^2/(2*VX))/sqrt(2*pi*VX)" }
+      - { label: Shot-noise limit, density: "exp(-(x - alpha)^2/2)/sqrt(2*pi)" }
+
+data:
+  source: Synthetic squeezing measurements (r = 1.0, noise 0.2 dB) at several total efficiencies. Replace them with your own.
+  synthetic: true
+  xvar: eta
+  xlabel: "Efficiency η"
+  ylabel: "Squeezed noise (dB)"
+  fit: "10*log10(eta*exp(-2*r) + 1 - eta)"
+  x: [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95]
+  y: [-1.29, -1.75, -2.41, -3.3, -4.17, -5.02, -6.45, -7.6]
+  yerr: [0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2]
+
+prompts:
+  - question: You set r = 1 and lose no light (η = 1). How far below shot noise does X go?
+    set: { r: 1, eta: 1, theta_deg: 0, alpha: 0 }
+    options:
+      - 0 dB. Shot noise is a hard floor.
+      - About −8.7 dB.
+      - About −20 dB.
+    answer: 1
+    explain: >-
+      The variance falls to e^{−2} = 0.135 of shot noise, which is −8.7 dB. The cloud of dots shrinks along X and stretches along P.
+      The area of the ellipse stays the same, as the uncertainty principle demands.
+  - question: Now half the light is lost (η = 0.5), as absorption in a plasmonic antenna might cause. What is left?
+    set: { r: 1, eta: 0.5, theta_deg: 0, alpha: 0 }
+    options:
+      - The full −8.7 dB.
+      - About −2.5 dB.
+      - Noise above shot noise.
+    answer: 1
+    explain: >-
+      Each lost photon is replaced by vacuum noise. Half the light lost leaves V_X = 0.5 × 0.135 + 0.5 = 0.57, or −2.5 dB.
+      Gold antennas boost the Raman field but absorb light. A quantum Raman sensor must win the first without losing to the second.
+  - question: You rotate the squeezing angle to θ = 90°. What does the X detector see now?
+    set: { r: 1, eta: 1, theta_deg: 90, alpha: 0 }
+    options:
+      - The same squeezing.
+      - More noise than shot noise.
+      - No noise at all.
+    answer: 1
+    explain: >-
+      The noisy quadrature now points along X. The detector sees +8.7 dB. A squeezed-light sensor must lock this angle,
+      or the squeezing turns against it.
+
+checks:
+  - { name: "Perfect efficiency at r = 1 gives −8.69 dB", curve: lossplot, at: { eta: 1, r: 1 }, expect: -8.685889638065035, tol: 1e-9 }
+  - { name: "Total loss returns shot noise", curve: lossplot, at: { eta: 0, r: 1 }, expect: 0, tol: 1e-12 }
+  - { name: "A pure squeezed state has minimum uncertainty", expr: "Vs*Va", at: { eta: 1, r: 1.2 }, expect: 1, tol: 1e-12 }
+
+sonify:
+  label: Pitch follows the measured noise of X
+  expr: dB
+  range: [-10, 10]
+  hz: [180, 720]

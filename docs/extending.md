@@ -1,13 +1,13 @@
 # Add a new mechanism type
 
-Two mechanism types cover many concepts. `reactions` handles anything that counts agents. `ode` handles continuous state. Some concepts need a new picture: a pendulum, a circuit, a wave on a string, a lattice of spins. This guide explains how to add one.
+Three mechanism types cover many concepts. `reactions` handles anything that counts agents. `ode` handles continuous state. `sampler` handles repeated random trials. Some concepts need a new picture: a pendulum, a circuit, a wave on a string, a lattice of spins. This guide explains how to add one.
 
 ## The parts
 
 | File | Role |
 |---|---|
 | `src/sim.js` | Simulation classes. No drawing code. |
-| `src/render.js` | Views. Each view draws one mechanism on a canvas. |
+| `src/render.js` | Views: `ParticleView`, `SpringView`, `BowtieView`, `ScatterView`, and `BucketsView`. Each draws one mechanism on a canvas. |
 | `src/app.js` | The page. It links the simulation, the view, and the panels. |
 | `schema/card.schema.json` | The card format. |
 | `src/validate.js` | Checks of meaning that the schema cannot express. |

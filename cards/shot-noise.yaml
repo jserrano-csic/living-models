@@ -1,0 +1,124 @@
+schema: living-models/card@0.1
+id: shot-noise
+title: Photon shot noise
+discipline: [quantum optics, spectroscopy, metrology]
+level: undergraduate
+license: CC-BY-SA-4.0
+authors:
+  - name: Jorge Serrano Gutiérrez
+    affiliation: IMB-CNM (CSIC)
+summary: >-
+  Even a perfectly steady laser delivers photons at random moments. Count them in equal time windows, and the counts
+  scatter. The scatter grows as the square root of the mean. This shot noise sets the floor for every optical sensor
+  that uses ordinary light.
+
+parameters:
+  - { id: Phi, label: Photon flux,     symbol: Φ, unit: photons/ns, min: 10,  max: 100, default: 50,  step: 1 }
+  - { id: T,   label: Counting window, symbol: T, unit: ns,         min: 0.1, max: 0.6, default: 0.5, step: 0.05 }
+
+mechanism:
+  type: reactions
+  description: >-
+    Photons from a steady laser reach a detector. Each arrival is independent of every other.
+    The detector counts the arrivals in each window of length T.
+  species:
+    - { id: P, label: Detected photon, color: "#E69F00", initial: "0", fade: true }
+  reactions:
+    - { label: A photon arrives, reactants: [], products: [P], rate: Phi, flash: false }
+  bins: { species: P, width: T }
+  max_samples: 600
+  max_agents: 300
+
+observables:
+  - { id: m,   label: Mean count,              unit: photons, kind: sample, of: count, stat: mean, color: "#0072B2" }
+  - { id: sdv, label: Spread (standard deviation), unit: photons, kind: sample, of: count, stat: sd, color: "#D55E00" }
+  - { id: snr, label: Signal-to-noise ratio,   unit: "1",     kind: expr, expr: "m/sdv", color: "#009E73" }
+
+model:
+  equation:
+    lhs: "Δn ="
+    terms:
+      - text: "√⟨n⟩"
+        meaning: Independent arrivals follow Poisson statistics. The spread equals the square root of the mean count ⟨n⟩ = ΦT.
+        params: [Phi, T]
+      - text: "⇒  SNR = √⟨n⟩"
+        meaning: Doubling the signal-to-noise ratio needs four times the photons. Squeezed light offers another route, with less noise per photon.
+        params: []
+  where:
+    mu: "Phi*T"
+  timeseries:
+    - { of: m,   expr: mu }
+    - { of: sdv, expr: "sqrt(mu)" }
+  curves:
+    - id: snrcurve
+      label: Signal-to-noise ratio against mean photon count
+      x: { id: mu, label: "Mean photons per window ⟨n⟩", min: 0, max: 60, current: mu }
+      ylabel: "SNR"
+      y: "sqrt(mu)"
+      observable: snr
+      observable_x: m
+
+views:
+  timeseries: { series: [m, sdv], window: 60, tunit: ns, ylabel: "Photons per window" }
+  histogram:
+    title: Counts in each window
+    value: count
+    min: 0
+    max: 80
+    bins: 81
+    discrete: true
+    xlabel: "Photons counted in one window"
+    models:
+      - { label: Poisson distribution, density: "exp(x*log(mu) - mu - lgamma(x + 1))" }
+
+data:
+  source: Synthetic detector measurements (shot noise plus 10 % technical noise that grows with the power). Replace them with your own.
+  synthetic: true
+  xvar: mu
+  xlabel: "Mean photons per window ⟨n⟩"
+  ylabel: "SNR"
+  fit: "sqrt(mu)"
+  x: [2.0, 5.0, 10.0, 15.0, 20.0, 30.0, 40.0, 50.0, 60.0]
+  y: [1.417, 2.012, 2.957, 3.72, 3.844, 4.994, 5.592, 5.983, 6.135]
+  yerr: [0.042, 0.065, 0.09, 0.108, 0.122, 0.144, 0.16, 0.173, 0.184]
+
+prompts:
+  - question: You double the light, from 50 to 100 photons per nanosecond. The mean count doubles. What happens to the signal-to-noise ratio?
+    set: { Phi: 100, T: 0.5 }
+    options:
+      - It doubles.
+      - It grows by √2, about 1.4 times.
+      - It stays the same.
+    answer: 1
+    explain: >-
+      The mean doubles, but the spread grows too, by √2. Their ratio grows only by √2, from 5 to about 7.1.
+      This square-root law is the shot-noise limit. Doubling the ratio would take four times the light.
+  - question: The mean count is 25 photons. How wide is the histogram?
+    set: { Phi: 50, T: 0.5 }
+    options:
+      - About ±1 photon.
+      - About ±5 photons.
+      - About ±25 photons.
+    answer: 1
+    explain: >-
+      The spread is √25 = 5 photons. Watch the red trace settle near 5 and the bars follow the Poisson curve.
+  - question: In the data panel, the measured points fall below √n at high photon numbers. Why?
+    options:
+      - Shot noise grows faster than √n.
+      - The laser adds technical noise that grows in step with its power.
+      - The detector counts too many photons.
+    answer: 1
+    explain: >-
+      Real lasers flicker. That extra noise grows with the power, while shot noise grows only with its square root.
+      At high power the flicker wins. Quantum sensing pays off only once technical noise sits below shot noise.
+
+checks:
+  - { name: SNR equals 5 at 25 photons,       curve: snrcurve, at: { mu: 25 }, expect: 5, tol: 1e-12 }
+  - { name: The mean count is Φ·T,            expr: mu, expect: 25, tol: 1e-12 }
+  - { name: "Poisson: P(n ≤ 3) at ⟨n⟩ = 1", expr: "exp(-mu)*(1 + mu + mu^2/2 + mu^3/6)", at: { Phi: 10, T: 0.1 }, expect: 0.9810118431238463, tol: 1e-12 }
+
+sonify:
+  label: Pitch follows the photons in view
+  expr: P
+  range: [0, 150]
+  hz: [180, 720]

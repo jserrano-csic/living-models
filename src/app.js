@@ -3,12 +3,14 @@
 
 import { evaluate } from './expr.js';
 import { makeSim, Observer, paramScope, sampleCurve, curveValue, modelTrajectory, restartParams, rng } from './sim.js';
+import { compile } from './expr.js';
 import { Plot, StickyRange, fmt } from './plot.js';
-import { ParticleView, SpringView } from './render.js';
+import { ParticleView, SpringView, BowtieView, ScatterView, BucketsView } from './render.js';
 import { Sonifier } from './audio.js';
 
 const FALLBACK = ['#0072B2', '#E69F00', '#009E73', '#CC79A7', '#D55E00', '#56B4E9'];
-const VERSION = '0.2.0';
+const OVERLAY = ['#0072B2', '#D55E00', '#009E73'];
+const VERSION = '0.3.0';
 
 function h(tag, attrs = {}, ...kids) {
   const el = document.createElement(tag);
@@ -34,15 +36,19 @@ export function mount(root, card) {
   const tunit = tsView.tunit ?? '';
   const restartSet = restartParams(card);
   const isReactions = card.mechanism.type === 'reactions';
+  const isSampler = card.mechanism.type === 'sampler';
+  const isStatistical = isSampler || !!card.mechanism.bins;
 
   // Colors by identity, never by rank.
   const colorOf = {};
   let fi = 0;
   if (isReactions) card.mechanism.species.forEach((s) => { colorOf[s.id] = s.color ?? FALLBACK[fi++ % FALLBACK.length]; });
+  else if (isSampler) card.mechanism.variables.forEach((v) => { colorOf[v.id] = FALLBACK[fi++ % FALLBACK.length]; });
   else card.mechanism.state.forEach((s) => { colorOf[s.id] = FALLBACK[fi++ % FALLBACK.length]; });
   (card.observables ?? []).forEach((o) => { colorOf[o.id] = o.color ?? FALLBACK[fi++ % FALLBACK.length]; });
   const labelOf = {};
   if (isReactions) card.mechanism.species.forEach((s) => { labelOf[s.id] = s.label; });
+  else if (isSampler) card.mechanism.variables.forEach((v) => { labelOf[v.id] = v.label ?? v.id; });
   else card.mechanism.state.forEach((s) => { labelOf[s.id] = s.label; });
   (card.observables ?? []).forEach((o) => { labelOf[o.id] = o.label; });
 
@@ -134,23 +140,46 @@ export function mount(root, card) {
     card.mechanism.species.filter((s) => !s.hidden).forEach((s) => {
       mechLegend.append(h('span', { class: 'lm-key' }, swatchShape(view.style[s.id]), h('span', { 'data-count': s.id }, `${s.label}`)));
     });
+  } else if (isSampler) {
+    const r = card.mechanism.render;
+    view = r.kind === 'buckets' ? new BucketsView(mechCanvas, card) : new ScatterView(mechCanvas, card);
+    if (r.kind === 'buckets') (r.labels ?? ['Detector A', 'Detector B']).forEach((l, j) => mechLegend.append(h('span', { class: 'lm-key' }, h('i', { class: 'lm-sw', style: `background:${['#0072B2', '#E69F00'][j]};${j === 0 ? 'border-radius:50%' : ''}` }), l)));
+    else (r.classes ?? []).forEach((k, j) => mechLegend.append(h('span', { class: 'lm-key' }, h('i', { class: 'lm-sw', style: `background:${k.color};${j === 0 ? 'border-radius:50%' : ''}` }), k.label)));
+    if (r.circle?.label) mechLegend.append(h('span', { class: 'lm-key lm-muted' }, h('i', { class: 'lm-sw lm-sw-dash' }), r.circle.label));
+    if (r.ellipse?.label) mechLegend.append(h('span', { class: 'lm-key' }, h('i', { class: 'lm-sw lm-sw-line', style: 'background:#1f2328' }), r.ellipse.label));
+    if (r.vline?.label) mechLegend.append(h('span', { class: 'lm-key' }, h('i', { class: 'lm-sw lm-sw-line', style: 'background:#1f2328;width:3px;height:14px' }), r.vline.label));
+  } else if (card.mechanism.render.kind === 'bowtie') {
+    view = new BowtieView(mechCanvas, card);
   } else {
     view = new SpringView(mechCanvas, card, { onDrag, onRelease });
     (card.mechanism.render.forces ?? []).forEach((f) => mechLegend.append(h('span', { class: 'lm-key' }, h('i', { class: 'lm-sw lm-sw-line', style: `background:${f.color}` }), f.label)));
   }
 
   // 2 Emergence.
-  const emBody = panel('2', 'Emergence', isReactions
-    ? 'Many random events add up. Solid lines show this run. Dashed lines show the large-population limit.'
-    : 'The motion builds up over time. The solid line shows the simulation. The dashed line shows the exact solution.');
+  const emBody = panel('2', 'Emergence', isStatistical
+    ? 'Each trial is random. Statistics settle as trials pile up. Solid lines show this run. Dashed lines show the model.'
+    : isReactions
+      ? 'Many random events add up. Solid lines show this run. Dashed lines show the large-population limit.'
+      : 'The motion builds up over time. The solid line shows the simulation. The dashed line shows the exact solution.');
   const tsCanvas = h('canvas', { class: 'lm-canvas', role: 'img', 'aria-label': 'Time series of the simulation and the model' });
   emBody.append(tsCanvas);
   const tsPlot = new Plot(tsCanvas, { xlabel: `Time t${tunit ? ` (${tunit})` : ''}`, ylabel: tsView.ylabel ?? '' });
-  const series = tsView.series ?? (isReactions ? card.mechanism.species.map((s) => s.id) : [card.mechanism.state[0].id]);
+  const series = tsView.series ?? (isReactions ? card.mechanism.species.map((s) => s.id) : isSampler ? (card.observables ?? []).slice(0, 1).map((o) => o.id) : [card.mechanism.state[0].id]);
   emBody.append(h('div', { class: 'lm-legend' }, ...series.map((id) => h('span', { class: 'lm-key' }, h('i', { class: 'lm-sw lm-sw-line', style: `background:${colorOf[id]}` }), labelOf[id] ?? id)),
     h('span', { class: 'lm-key lm-muted' }, h('i', { class: 'lm-sw lm-sw-dash' }), 'model')));
   const readout = h('div', { class: 'lm-readout' });
   emBody.append(readout);
+  // Histogram of recent trials, with the model's expected counts.
+  let histo = null;
+  if (card.views?.histogram) {
+    const hv = card.views.histogram;
+    const cv = h('canvas', { class: 'lm-canvas', role: 'img', 'aria-label': hv.title ?? 'Histogram of trials' });
+    const legend = h('div', { class: 'lm-legend' },
+      ...(hv.classes ?? [{ label: 'trials', color: '#0072B2' }]).map((k) => h('span', { class: 'lm-key' }, h('i', { class: 'lm-sw', style: `background:${k.color}` }), k.label)),
+      ...(hv.models ?? []).map((m, j) => h('span', { class: 'lm-key' }, h('i', { class: 'lm-sw lm-sw-line', style: `background:${m.color ?? ['#1f2328', '#59636e'][j % 2]}` }), m.label)));
+    emBody.append(h('div', { class: 'lm-curve-title' }, hv.title ?? 'Histogram of trials'), cv, legend);
+    histo = { hv, plot: new Plot(cv, { xlabel: hv.xlabel ?? hv.value, ylabel: 'Trials' }), value: compile(hv.value), where: hv.where ? compile(hv.where) : null, split: hv.split ? compile(hv.split) : null, yr: new StickyRange(0, 1) };
+  }
   let bars = null;
   if (card.views?.bars) {
     const b = card.views.bars;
@@ -182,6 +211,10 @@ export function mount(root, card) {
     const cv = h('canvas', { class: 'lm-canvas', role: 'img', 'aria-label': c.label });
     modelBody.append(h('div', { class: 'lm-curve-title' }, c.label), cv);
     const p = new Plot(cv, { xlabel: c.x.label, ylabel: c.ylabel ?? '' });
+    if (c.overlays?.length) {
+      modelBody.append(h('div', { class: 'lm-legend' },
+        ...c.overlays.map((ov, j) => h('span', { class: 'lm-key' }, h('i', { class: 'lm-sw lm-sw-dash', style: `border-top-color:${ov.color ?? OVERLAY[j % OVERLAY.length]}` }), ov.label))));
+    }
     return { c, p, yr: new StickyRange(0, 0) };
   });
   if (curves.some((c) => c.observable)) {
@@ -220,7 +253,8 @@ export function mount(root, card) {
     overlayValid = true;
     done = false;
     tsRange.reset();
-    if (isReactions) view.reset();
+    view.reset?.();
+    histo?.yr.reset();
     record();
     refreshStatic();
   }
@@ -264,12 +298,15 @@ export function mount(root, card) {
         obs.update(sim);
       }
       if (isReactions) view.apply(events);
+      if (isSampler) view.add(events, sim.scope);
       const dtRec = window_ / 400;
       if (sim.t - hist.t[hist.t.length - 1] >= dtRec) record();
       if (!done && sim.t >= window_) { done = true; pause(); onRunEnd(); }
     }
     if (isReactions) { view.reconcile(sim.counts); view.step(wall); view.draw(); }
+    else if (isSampler) { view.step(wall); view.draw({ ...sim.values(), ...obs.out }); }
     else view.draw({ ...sim.values() });
+    if (histo) drawHistogram();
     drawEmergence();
     drawCurves();
     if (sonifier.on) { try { sonifier.set(evaluate(card.sonify.expr, { ...sim.values(), ...obs.out })); } catch { /* ignore */ } }
@@ -290,6 +327,7 @@ export function mount(root, card) {
     // Text readout: numbers never ride on color alone.
     const s = sim.values();
     const items = [];
+    if (isStatistical) items.push(`${isSampler ? 'Trials' : 'Counting windows'}: ${sim.sampleCount}`);
     if (isReactions) card.mechanism.species.filter((sp) => !sp.hidden).forEach((sp) => items.push(`${sp.label}: ${Math.round(sim.counts[sp.id])}`));
     (card.observables ?? []).forEach((o) => { const v = obs.out[o.id]; items.push(`${o.label}: ${fmt(v)}${o.unit && o.unit !== '1' ? ' ' + o.unit : ''}`); });
     readout.textContent = items.join(' · ');
@@ -299,6 +337,45 @@ export function mount(root, card) {
       bars.segs.forEach((seg, i) => { seg.style.flexGrow = String(vs[i] / tot); });
       bars.keys.forEach((k, i) => { k.lastChild.textContent = `${labelOf[bars.parts[i]]}: ${fmt(vs[i])}`; });
     }
+  }
+
+  function drawHistogram() {
+    const { hv, plot, value, where, split, yr } = histo;
+    const nb = hv.bins;
+    const width = hv.discrete ? 1 : (hv.max - hv.min) / nb;
+    const centers = hv.discrete
+      ? Array.from({ length: Math.round(hv.max - hv.min) + 1 }, (_, i) => hv.min + i)
+      : Array.from({ length: nb }, (_, i) => hv.min + (i + 0.5) * width);
+    const nClass = Math.max(1, (hv.classes ?? []).length);
+    const counts = Array.from({ length: nClass }, () => new Array(centers.length).fill(0));
+    let total = 0;
+    for (const smp of sim.samples ?? []) {
+      const sc = { ...sim.scope, ...smp };
+      if (where && !where(sc)) continue;
+      total++;
+      const v = value(sc);
+      const i = hv.discrete ? Math.round(v - hv.min) : Math.floor((v - hv.min) / width);
+      if (i < 0 || i >= centers.length) continue;
+      const k = split ? Math.min(nClass - 1, Math.max(0, Math.round(split(sc)))) : 0;
+      counts[k][i]++;
+    }
+    const scope = paramScope(card, values);
+    const fine = Array.from({ length: 241 }, (_, i) => hv.min + ((hv.max - hv.min) * i) / 240);
+    const models = (hv.models ?? []).map((m) => {
+      const f = compile(m.density);
+      const xsM = hv.discrete ? centers : fine;
+      return { m, xs: xsM, ys: xsM.map((x) => { try { return total * width * f({ ...scope, x }); } catch { return NaN; } }) };
+    });
+    const r = yr.include([...counts.flat(), ...models.flatMap((m) => m.ys).filter(Number.isFinite)]);
+    plot.begin([hv.min - (hv.discrete ? 0.5 : 0), hv.max + (hv.discrete ? 0.5 : 0)], [0, r[1]]);
+    const classes = hv.classes ?? [{ label: 'trials', color: '#0072B2' }];
+    counts.forEach((cs, k) => plot.bars(centers, cs, width, classes[k].color, { outline: nClass > 1, label: classes[k].label }));
+    models.forEach(({ m, xs, ys }, j) => {
+      const col = m.color ?? ['#1f2328', '#59636e'][j % 2];
+      if (hv.discrete) plot.points(xs, ys, col, { r: 2.5, label: m.label });
+      else plot.line(xs, ys, col, { width: 2, label: m.label });
+    });
+    plot.end();
   }
 
   let curveCache = [];
@@ -316,11 +393,16 @@ export function mount(root, card) {
       const { xs, ys } = curveCache[i];
       const xNow = evaluate(c.x.current, scope);
       const live = c.observable ? obs.out[c.observable] : NaN;
-      const r = yr.include([...ys, 0, live]);
+      const liveX = c.observable_x ? obs.out[c.observable_x] : xNow;
+      const ovs = (c.overlays ?? []).map((ov) => xs.map((x) => { try { return evaluate(ov.y, { ...scope, [c.x.id]: x }); } catch { return NaN; } }));
+      // Early statistics swing wildly. Let the live point set the axis only once trials have piled up.
+      const settled = !isStatistical || sim.sampleCount > 50;
+      const r = yr.include([...ys, 0, settled ? live : NaN, ...ovs.flat().filter((v) => Math.abs(v) < 1e6)]);
       p.begin([c.x.min, c.x.max], r);
+      ovs.forEach((ys2, j) => p.line(xs, ys2, c.overlays[j].color ?? OVERLAY[j % OVERLAY.length], { dash: [6, 5], label: c.overlays[j].label }));
       p.line(xs, ys, '#1f2328', { label: 'model' });
       p.vline(xNow, '#59636e', 'now');
-      if (Number.isFinite(live)) p.points([xNow], [live], colorOf[c.observable] ?? '#D55E00', { r: 6, label: 'measured' });
+      if (Number.isFinite(live) && Number.isFinite(liveX)) p.points([liveX], [live], colorOf[c.observable] ?? '#D55E00', { r: 6, label: 'measured' });
       p.end();
     });
   }

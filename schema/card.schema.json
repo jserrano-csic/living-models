@@ -4,70 +4,138 @@
   "title": "Living Models card, version 0.1",
   "description": "A card describes one scientific concept at four linked levels: mechanism, emergence, model, and data.",
   "type": "object",
-  "required": ["schema", "id", "title", "discipline", "summary", "parameters", "mechanism", "model"],
+  "required": [
+    "schema",
+    "id",
+    "title",
+    "discipline",
+    "summary",
+    "parameters",
+    "mechanism",
+    "model"
+  ],
   "additionalProperties": false,
   "properties": {
-    "schema": { "const": "living-models/card@0.1" },
-    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
-    "title": { "type": "string", "minLength": 3 },
-    "discipline": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
-    "level": { "enum": ["secondary", "undergraduate", "graduate"] },
-    "summary": { "type": "string" },
-    "license": { "type": "string", "default": "CC-BY-SA-4.0" },
+    "schema": {
+      "const": "living-models/card@0.1"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 3
+    },
+    "discipline": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "level": {
+      "enum": [
+        "secondary",
+        "undergraduate",
+        "graduate"
+      ]
+    },
+    "summary": {
+      "type": "string"
+    },
+    "license": {
+      "type": "string",
+      "default": "CC-BY-SA-4.0"
+    },
     "authors": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["name"],
+        "required": [
+          "name"
+        ],
         "additionalProperties": false,
         "properties": {
-          "name": { "type": "string" },
-          "orcid": { "type": "string" },
-          "affiliation": { "type": "string" }
+          "name": {
+            "type": "string"
+          },
+          "orcid": {
+            "type": "string"
+          },
+          "affiliation": {
+            "type": "string"
+          }
         }
       }
     },
-
     "parameters": {
       "type": "array",
       "minItems": 1,
-      "items": { "$ref": "#/$defs/parameter" }
+      "items": {
+        "$ref": "#/$defs/parameter"
+      }
     },
-
     "mechanism": {
       "oneOf": [
-        { "$ref": "#/$defs/reactionsMechanism" },
-        { "$ref": "#/$defs/odeMechanism" }
+        {
+          "$ref": "#/$defs/reactionsMechanism"
+        },
+        {
+          "$ref": "#/$defs/odeMechanism"
+        },
+        {
+          "$ref": "#/$defs/samplerMechanism"
+        }
       ]
     },
-
     "observables": {
       "type": "array",
-      "items": { "$ref": "#/$defs/observable" }
+      "items": {
+        "$ref": "#/$defs/observable"
+      }
     },
-
     "model": {
       "type": "object",
-      "required": ["equation"],
+      "required": [
+        "equation"
+      ],
       "additionalProperties": false,
       "properties": {
         "equation": {
           "type": "object",
-          "required": ["lhs", "terms"],
+          "required": [
+            "lhs",
+            "terms"
+          ],
           "additionalProperties": false,
           "properties": {
-            "lhs": { "type": "string" },
+            "lhs": {
+              "type": "string"
+            },
             "terms": {
               "type": "array",
               "minItems": 1,
               "items": {
                 "type": "object",
-                "required": ["text", "meaning"],
+                "required": [
+                  "text",
+                  "meaning"
+                ],
                 "additionalProperties": false,
                 "properties": {
-                  "text": { "type": "string" },
-                  "meaning": { "type": "string" },
-                  "params": { "type": "array", "items": { "type": "string" } }
+                  "text": {
+                    "type": "string"
+                  },
+                  "meaning": {
+                    "type": "string"
+                  },
+                  "params": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
                 }
               }
             }
@@ -76,28 +144,38 @@
         "where": {
           "description": "Derived quantities, evaluated in order. Each may use parameters and earlier derived quantities.",
           "type": "object",
-          "additionalProperties": { "type": "string" }
+          "additionalProperties": {
+            "type": "string"
+          }
         },
         "timeseries": {
           "description": "Closed-form solutions in time t, drawn over the simulated traces.",
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["of", "expr"],
+            "required": [
+              "of",
+              "expr"
+            ],
             "additionalProperties": false,
             "properties": {
-              "of": { "type": "string" },
-              "expr": { "type": "string" }
+              "of": {
+                "type": "string"
+              },
+              "expr": {
+                "type": "string"
+              }
             }
           }
         },
         "curves": {
           "type": "array",
-          "items": { "$ref": "#/$defs/curve" }
+          "items": {
+            "$ref": "#/$defs/curve"
+          }
         }
       }
     },
-
     "views": {
       "type": "object",
       "additionalProperties": false,
@@ -106,265 +184,1012 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "series": { "type": "array", "items": { "type": "string" } },
-            "window": { "type": "number", "exclusiveMinimum": 0 },
-            "tunit": { "type": "string", "description": "Unit of simulated time, for example s or day." },
-            "ylabel": { "type": "string" }
+            "series": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "window": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "tunit": {
+              "type": "string",
+              "description": "Unit of simulated time, for example s or day."
+            },
+            "ylabel": {
+              "type": "string"
+            }
           }
         },
         "bars": {
           "description": "A stacked bar that shows how a conserved total splits into parts.",
           "type": "object",
-          "required": ["parts"],
+          "required": [
+            "parts"
+          ],
           "additionalProperties": false,
           "properties": {
-            "title": { "type": "string" },
-            "parts": { "type": "array", "items": { "type": "string" } }
+            "title": {
+              "type": "string"
+            },
+            "parts": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "histogram": {
+          "type": "object",
+          "required": [
+            "value",
+            "min",
+            "max",
+            "bins"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "value": {
+              "type": "string",
+              "description": "Expression over one sample."
+            },
+            "where": {
+              "type": "string"
+            },
+            "min": {
+              "type": "number"
+            },
+            "max": {
+              "type": "number"
+            },
+            "bins": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 200
+            },
+            "discrete": {
+              "type": "boolean",
+              "default": false
+            },
+            "xlabel": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "split": {
+              "type": "string",
+              "description": "Expression giving a class index for each sample."
+            },
+            "classes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "label",
+                  "color"
+                ],
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "color": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "models": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "label",
+                  "density"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "density": {
+                    "type": "string",
+                    "description": "Probability density in x (or probability of x if discrete), times the class weight."
+                  },
+                  "color": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
           }
         }
       }
     },
-
-    "data": { "$ref": "#/$defs/data" },
-
+    "data": {
+      "$ref": "#/$defs/data"
+    },
     "prompts": {
       "type": "array",
-      "items": { "$ref": "#/$defs/prompt" }
+      "items": {
+        "$ref": "#/$defs/prompt"
+      }
     },
-
     "checks": {
       "type": "array",
-      "items": { "$ref": "#/$defs/check" }
+      "items": {
+        "$ref": "#/$defs/check"
+      }
     },
-
     "sonify": {
       "type": "object",
-      "required": ["expr", "range"],
+      "required": [
+        "expr",
+        "range"
+      ],
       "additionalProperties": false,
       "properties": {
-        "expr": { "type": "string" },
-        "range": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
-        "hz": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2, "default": [220, 880] },
-        "label": { "type": "string" }
+        "expr": {
+          "type": "string"
+        },
+        "range": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "hz": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "default": [
+            220,
+            880
+          ]
+        },
+        "label": {
+          "type": "string"
+        }
       }
     }
   },
-
   "$defs": {
-    "identifier": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" },
-
+    "identifier": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+    },
     "parameter": {
       "type": "object",
-      "required": ["id", "label", "unit", "min", "max", "default"],
+      "required": [
+        "id",
+        "label",
+        "unit",
+        "min",
+        "max",
+        "default"
+      ],
       "additionalProperties": false,
       "properties": {
-        "id": { "$ref": "#/$defs/identifier" },
-        "label": { "type": "string" },
-        "symbol": { "type": "string" },
-        "unit": { "type": "string", "description": "Use '1' for dimensionless quantities." },
-        "min": { "type": "number" },
-        "max": { "type": "number" },
-        "default": { "type": "number" },
-        "step": { "type": "number", "exclusiveMinimum": 0 },
-        "scale": { "enum": ["linear", "log"], "default": "linear" },
-        "integer": { "type": "boolean", "default": false }
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "label": {
+          "type": "string"
+        },
+        "symbol": {
+          "type": "string"
+        },
+        "unit": {
+          "type": "string",
+          "description": "Use '1' for dimensionless quantities."
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "default": {
+          "type": "number"
+        },
+        "step": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "scale": {
+          "enum": [
+            "linear",
+            "log"
+          ],
+          "default": "linear"
+        },
+        "integer": {
+          "type": "boolean",
+          "default": false
+        }
       }
     },
-
     "species": {
       "type": "object",
-      "required": ["id", "label", "initial"],
+      "required": [
+        "id",
+        "label",
+        "initial"
+      ],
       "additionalProperties": false,
       "properties": {
-        "id": { "$ref": "#/$defs/identifier" },
-        "label": { "type": "string" },
-        "color": { "type": "string" },
-        "initial": { "type": "string", "description": "Expression for the initial count." },
-        "clamp": { "type": "boolean", "default": false, "description": "Hold the count fixed, as a buffered reservoir does." },
-        "fade": { "type": "boolean", "default": false, "description": "Draw new agents briefly, then let them fade. Use for products that leave the scene." },
-        "hidden": { "type": "boolean", "default": false }
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "label": {
+          "type": "string"
+        },
+        "color": {
+          "type": "string"
+        },
+        "initial": {
+          "type": "string",
+          "description": "Expression for the initial count."
+        },
+        "clamp": {
+          "type": "boolean",
+          "default": false,
+          "description": "Hold the count fixed, as a buffered reservoir does."
+        },
+        "fade": {
+          "type": "boolean",
+          "default": false,
+          "description": "Draw new agents briefly, then let them fade. Use for products that leave the scene."
+        },
+        "hidden": {
+          "type": "boolean",
+          "default": false
+        }
       }
     },
-
     "reactionsMechanism": {
       "type": "object",
-      "required": ["type", "species", "reactions"],
+      "required": [
+        "type",
+        "species",
+        "reactions"
+      ],
       "additionalProperties": false,
       "properties": {
-        "type": { "const": "reactions" },
-        "description": { "type": "string" },
-        "species": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/species" } },
+        "type": {
+          "const": "reactions"
+        },
+        "description": {
+          "type": "string"
+        },
+        "species": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/species"
+          }
+        },
         "reactions": {
           "type": "array",
           "minItems": 1,
           "items": {
             "type": "object",
-            "required": ["reactants", "products", "rate"],
+            "required": [
+              "reactants",
+              "products",
+              "rate"
+            ],
             "additionalProperties": false,
             "properties": {
-              "label": { "type": "string" },
-              "reactants": { "type": "array", "items": { "type": "string" }, "maxItems": 2 },
-              "products": { "type": "array", "items": { "type": "string" } },
-              "rate": { "type": "string", "description": "Mass-action rate constant in count units." },
-              "flash": { "type": "boolean", "default": true, "description": "Mark each event with a brief glow. Turn it off for frequent background events." }
+              "label": {
+                "type": "string"
+              },
+              "reactants": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 2
+              },
+              "products": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "rate": {
+                "type": "string",
+                "description": "Mass-action rate constant in count units."
+              },
+              "flash": {
+                "type": "boolean",
+                "default": true,
+                "description": "Mark each event with a brief glow. Turn it off for frequent background events."
+              }
             }
           }
         },
-        "max_agents": { "type": "integer", "minimum": 10, "default": 600 }
+        "max_agents": {
+          "type": "integer",
+          "minimum": 10,
+          "default": 600
+        },
+        "bins": {
+          "type": "object",
+          "required": [
+            "species",
+            "width"
+          ],
+          "additionalProperties": false,
+          "description": "Count the new agents of one species in each time window. Each window becomes one sample, with the variable `count`.",
+          "properties": {
+            "species": {
+              "type": "string"
+            },
+            "width": {
+              "type": "string",
+              "description": "Window length, as an expression."
+            }
+          }
+        },
+        "max_samples": {
+          "type": "integer",
+          "minimum": 10,
+          "default": 2000
+        }
       }
     },
-
     "odeMechanism": {
       "type": "object",
-      "required": ["type", "state", "render"],
+      "required": [
+        "type",
+        "state",
+        "render"
+      ],
       "additionalProperties": false,
       "properties": {
-        "type": { "const": "ode" },
-        "description": { "type": "string" },
+        "type": {
+          "const": "ode"
+        },
+        "description": {
+          "type": "string"
+        },
         "state": {
           "type": "array",
           "minItems": 1,
           "items": {
             "type": "object",
-            "required": ["id", "label", "initial", "rate"],
+            "required": [
+              "id",
+              "label",
+              "initial",
+              "rate"
+            ],
             "additionalProperties": false,
             "properties": {
-              "id": { "$ref": "#/$defs/identifier" },
-              "label": { "type": "string" },
-              "unit": { "type": "string" },
-              "initial": { "type": "string" },
-              "rate": { "type": "string", "description": "Expression for the time derivative." }
+              "id": {
+                "$ref": "#/$defs/identifier"
+              },
+              "label": {
+                "type": "string"
+              },
+              "unit": {
+                "type": "string"
+              },
+              "initial": {
+                "type": "string"
+              },
+              "rate": {
+                "type": "string",
+                "description": "Expression for the time derivative."
+              }
             }
           }
         },
         "render": {
           "type": "object",
-          "required": ["kind"],
+          "required": [
+            "kind"
+          ],
           "properties": {
-            "kind": { "enum": ["spring"] },
-            "position": { "type": "string" },
-            "scale": { "type": "string" },
+            "kind": {
+              "enum": [
+                "spring",
+                "bowtie"
+              ]
+            },
+            "position": {
+              "type": "string"
+            },
+            "scale": {
+              "type": "string"
+            },
             "forces": {
               "type": "array",
               "items": {
                 "type": "object",
-                "required": ["label", "expr"],
+                "required": [
+                  "label",
+                  "expr"
+                ],
                 "additionalProperties": false,
                 "properties": {
-                  "label": { "type": "string" },
-                  "expr": { "type": "string" },
-                  "color": { "type": "string" }
+                  "label": {
+                    "type": "string"
+                  },
+                  "expr": {
+                    "type": "string"
+                  },
+                  "color": {
+                    "type": "string"
+                  }
                 }
               }
             },
-            "draggable": { "type": "boolean", "default": true }
+            "draggable": {
+              "type": "boolean",
+              "default": true
+            },
+            "left": {
+              "type": "string",
+              "description": "bowtie: state variable for the left particle's electron displacement."
+            },
+            "right": {
+              "type": "string",
+              "description": "bowtie: state variable for the right particle's electron displacement."
+            },
+            "gap": {
+              "type": "string",
+              "description": "bowtie: expression for the gap size."
+            },
+            "gap_range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "description": "bowtie: smallest and largest gap, to scale the drawing."
+            }
           }
         }
       }
     },
-
     "observable": {
       "type": "object",
-      "required": ["id", "label", "kind"],
+      "required": [
+        "id",
+        "label",
+        "kind"
+      ],
       "additionalProperties": false,
       "properties": {
-        "id": { "$ref": "#/$defs/identifier" },
-        "label": { "type": "string" },
-        "unit": { "type": "string" },
-        "color": { "type": "string" },
-        "kind": {
-          "enum": ["expr", "rate", "integral", "frequency"],
-          "description": "expr: value of an expression. rate: d(count)/dt of a species over a window. integral: running time integral of an expression. frequency: measured from upward zero crossings of a state variable."
+        "id": {
+          "$ref": "#/$defs/identifier"
         },
-        "expr": { "type": "string" },
-        "of": { "type": "string" },
-        "window": { "type": "number", "exclusiveMinimum": 0 }
+        "label": {
+          "type": "string"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "color": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "expr",
+            "rate",
+            "integral",
+            "frequency",
+            "sample"
+          ],
+          "description": "expr: value of an expression. rate: d(count)/dt of a species over a window. integral: running time integral of an expression. frequency: measured from upward zero crossings of a state variable. sample: a statistic of `of` over recent samples, optionally filtered by `where`."
+        },
+        "expr": {
+          "type": "string"
+        },
+        "of": {
+          "type": "string"
+        },
+        "window": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "where": {
+          "type": "string"
+        },
+        "stat": {
+          "enum": [
+            "mean",
+            "sd",
+            "var",
+            "frac",
+            "count"
+          ],
+          "default": "mean"
+        },
+        "last": {
+          "type": "integer",
+          "minimum": 2
+        }
       }
     },
-
     "curve": {
       "type": "object",
-      "required": ["id", "label", "x"],
+      "required": [
+        "id",
+        "label",
+        "x"
+      ],
       "additionalProperties": false,
       "properties": {
-        "id": { "$ref": "#/$defs/identifier" },
-        "label": { "type": "string" },
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "label": {
+          "type": "string"
+        },
         "x": {
           "type": "object",
-          "required": ["id", "label", "min", "max", "current"],
+          "required": [
+            "id",
+            "label",
+            "min",
+            "max",
+            "current"
+          ],
           "additionalProperties": false,
           "properties": {
-            "id": { "$ref": "#/$defs/identifier" },
-            "label": { "type": "string" },
-            "min": { "type": "number" },
-            "max": { "type": "number" },
-            "current": { "type": "string", "description": "Expression for the x value that the sliders set now." }
+            "id": {
+              "$ref": "#/$defs/identifier"
+            },
+            "label": {
+              "type": "string"
+            },
+            "min": {
+              "type": "number"
+            },
+            "max": {
+              "type": "number"
+            },
+            "current": {
+              "type": "string",
+              "description": "Expression for the x value that the sliders set now."
+            }
           }
         },
-        "ylabel": { "type": "string" },
-        "y": { "type": "string" },
+        "ylabel": {
+          "type": "string"
+        },
+        "y": {
+          "type": "string"
+        },
         "implicit": {
           "type": "object",
-          "required": ["var", "f", "bracket"],
+          "required": [
+            "var",
+            "f",
+            "bracket"
+          ],
           "additionalProperties": false,
           "properties": {
-            "var": { "$ref": "#/$defs/identifier" },
-            "f": { "type": "string" },
-            "bracket": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
-            "fallback": { "type": "number" }
+            "var": {
+              "$ref": "#/$defs/identifier"
+            },
+            "f": {
+              "type": "string"
+            },
+            "bracket": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "fallback": {
+              "type": "number"
+            }
           }
         },
-        "observable": { "type": "string", "description": "Observable drawn as a live point on the curve." }
+        "observable": {
+          "type": "string",
+          "description": "Observable drawn as a live point on the curve."
+        },
+        "overlays": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "label",
+              "y"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "y": {
+                "type": "string"
+              },
+              "color": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "observable_x": {
+          "type": "string",
+          "description": "Observable that sets the live point's x value. Without it, x.current does."
+        }
       },
-      "oneOf": [ { "required": ["y"] }, { "required": ["implicit"] } ]
+      "oneOf": [
+        {
+          "required": [
+            "y"
+          ]
+        },
+        {
+          "required": [
+            "implicit"
+          ]
+        }
+      ]
     },
-
     "data": {
       "type": "object",
-      "required": ["source", "synthetic", "x", "y", "xlabel", "ylabel"],
-      "oneOf": [ { "required": ["fit"] }, { "required": ["series"] } ],
+      "required": [
+        "source",
+        "synthetic",
+        "x",
+        "y",
+        "xlabel",
+        "ylabel"
+      ],
+      "oneOf": [
+        {
+          "required": [
+            "fit"
+          ]
+        },
+        {
+          "required": [
+            "series"
+          ]
+        }
+      ],
       "additionalProperties": false,
       "properties": {
-        "source": { "type": "string" },
-        "synthetic": { "type": "boolean", "description": "True marks demonstration data. The viewer shows a warning badge." },
-        "xvar": { "$ref": "#/$defs/identifier", "default": "x" },
-        "xlabel": { "type": "string" },
-        "ylabel": { "type": "string" },
-        "x": { "type": "array", "items": { "type": "number" }, "minItems": 1 },
-        "y": { "type": "array", "items": { "type": "number" }, "minItems": 1 },
-        "yerr": { "type": "array", "items": { "type": "number", "exclusiveMinimum": 0 } },
-        "fit": { "type": "string", "description": "Model expression in xvar and the parameters." },
-        "series": { "type": "string", "description": "Species or state whose model trajectory in time is compared with the data. Use when no closed form exists." }
+        "source": {
+          "type": "string"
+        },
+        "synthetic": {
+          "type": "boolean",
+          "description": "True marks demonstration data. The viewer shows a warning badge."
+        },
+        "xvar": {
+          "$ref": "#/$defs/identifier",
+          "default": "x"
+        },
+        "xlabel": {
+          "type": "string"
+        },
+        "ylabel": {
+          "type": "string"
+        },
+        "x": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 1
+        },
+        "y": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 1
+        },
+        "yerr": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        },
+        "fit": {
+          "type": "string",
+          "description": "Model expression in xvar and the parameters."
+        },
+        "series": {
+          "type": "string",
+          "description": "Species or state whose model trajectory in time is compared with the data. Use when no closed form exists."
+        }
       }
     },
-
     "prompt": {
       "type": "object",
-      "required": ["question", "options", "answer", "explain"],
+      "required": [
+        "question",
+        "options",
+        "answer",
+        "explain"
+      ],
       "additionalProperties": false,
       "properties": {
-        "question": { "type": "string" },
-        "set": { "type": "object", "additionalProperties": { "type": "number" } },
-        "options": { "type": "array", "items": { "type": "string" }, "minItems": 2 },
-        "answer": { "type": "integer", "minimum": 0 },
-        "explain": { "type": "string" }
+        "question": {
+          "type": "string"
+        },
+        "set": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2
+        },
+        "answer": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "explain": {
+          "type": "string"
+        }
       }
     },
-
     "check": {
       "type": "object",
-      "required": ["name", "expect"],
+      "required": [
+        "name",
+        "expect"
+      ],
       "additionalProperties": false,
       "properties": {
-        "name": { "type": "string" },
-        "curve": { "type": "string" },
-        "expr": { "type": "string" },
-        "at": { "type": "object", "additionalProperties": { "type": "number" } },
-        "expect": { "type": ["number", "string"] },
-        "tol": { "type": "number", "minimum": 0, "default": 1e-9 },
-        "rtol": { "type": "number", "minimum": 0, "default": 0 }
+        "name": {
+          "type": "string"
+        },
+        "curve": {
+          "type": "string"
+        },
+        "expr": {
+          "type": "string"
+        },
+        "at": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "expect": {
+          "type": [
+            "number",
+            "string"
+          ]
+        },
+        "tol": {
+          "type": "number",
+          "minimum": 0,
+          "default": 1e-09
+        },
+        "rtol": {
+          "type": "number",
+          "minimum": 0,
+          "default": 0
+        }
       },
-      "oneOf": [ { "required": ["curve"] }, { "required": ["expr"] } ]
+      "oneOf": [
+        {
+          "required": [
+            "curve"
+          ]
+        },
+        {
+          "required": [
+            "expr"
+          ]
+        }
+      ]
+    },
+    "samplerMechanism": {
+      "type": "object",
+      "required": [
+        "type",
+        "rate",
+        "variables",
+        "render"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "sampler"
+        },
+        "description": {
+          "type": "string"
+        },
+        "rate": {
+          "type": "string",
+          "description": "Trials per unit of time, as an expression."
+        },
+        "variables": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "expr"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/identifier"
+              },
+              "label": {
+                "type": "string"
+              },
+              "unit": {
+                "type": "string"
+              },
+              "expr": {
+                "type": "string",
+                "description": "May call rand(), gauss(), bern(p), binom(n, p), and poisson(mu). May use earlier variables."
+              }
+            }
+          }
+        },
+        "max_samples": {
+          "type": "integer",
+          "minimum": 10,
+          "default": 2000
+        },
+        "render": {
+          "type": "object",
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "enum": [
+                "scatter",
+                "buckets"
+              ]
+            },
+            "x": {
+              "type": "string"
+            },
+            "y": {
+              "type": "string"
+            },
+            "xrange": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "yrange": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "xlabel": {
+              "type": "string"
+            },
+            "ylabel": {
+              "type": "string"
+            },
+            "color_by": {
+              "type": "string",
+              "description": "Expression giving a class index: 0, 1, ..."
+            },
+            "classes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "label",
+                  "color"
+                ],
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "color": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "circle": {
+              "type": "object",
+              "properties": {
+                "r": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              }
+            },
+            "ellipse": {
+              "type": "object",
+              "properties": {
+                "cx": {
+                  "type": "string"
+                },
+                "cy": {
+                  "type": "string"
+                },
+                "a": {
+                  "type": "string"
+                },
+                "b": {
+                  "type": "string"
+                },
+                "angle": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              }
+            },
+            "vline": {
+              "type": "object",
+              "properties": {
+                "x": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              }
+            },
+            "hits": {
+              "type": "string"
+            },
+            "total": {
+              "type": "string"
+            },
+            "labels": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "keep": {
+              "type": "integer",
+              "minimum": 10,
+              "default": 400
+            },
+            "equal": {
+              "type": "boolean",
+              "description": "Give both axes the same scale."
+            }
+          }
+        }
+      }
     }
   }
 }

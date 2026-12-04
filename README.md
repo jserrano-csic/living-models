@@ -48,6 +48,11 @@ Other tools help the student sense the science:
 | `plasmon-oscillator` | Plasmonics | `ode` with a spring renderer |
 | `purcell-effect` | Quantum optics | `reactions` (stochastic agents) |
 | `stimulated-raman` | Spectroscopy | `reactions` (stochastic agents) |
+| `bowtie-coupling` | Plasmonics | `ode` with a bowtie renderer |
+| `shot-noise` | Quantum optics | `reactions` with counting bins |
+| `squeezed-light` | Quantum optics | `sampler` with a phase-space scatter |
+| `quantum-limits` | Quantum metrology | `sampler` with two detectors |
+| `diagnostic-roc` | Medicine, statistics | `sampler` with a threshold |
 | `templates/card-template.yaml` | Radioactive decay | `reactions`, annotated for authors |
 
 ## Write your own card
@@ -86,4 +91,4 @@ See [CITATION.cff](CITATION.cff). Each tagged release receives a DOI from Zenodo
 
 ## Status
 
-Version 0.2.0. The card format may change before version 1.0. The [changelog](CHANGELOG.md) records every change.
+Version 0.3.0. The card format may change before version 1.0. The [changelog](CHANGELOG.md) records every change.

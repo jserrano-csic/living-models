@@ -2,6 +2,17 @@
 
 This project follows [Semantic Versioning](https://semver.org). Before version 1.0, a minor release may change the card format.
 
+## 0.3.0 (2026-12-04)
+
+- Five cards on quantum sensing and diagnosis: the bowtie as two coupled plasmons, photon shot noise, squeezed light in phase space, the quantum limits of phase measurement, and ROC analysis with predictive value.
+- A new mechanism type, `sampler`, for repeated random trials, with `scatter` and `buckets` views.
+- Counting bins for reaction networks, `sample` statistics, and a histogram view with model overlays.
+- A `bowtie` renderer for the `ode` type.
+- Curves accept `overlays` and `observable_x`.
+- The expression language gains comparisons, `ifelse`, `lgamma`, `erf`, `normcdf`, `probit`, and seeded random draws.
+- Fixed: one `advance` call that reaches its event limit now stops the clock instead of skipping time.
+- 41 tests in all.
+
 ## 0.2.0 (2026-12-03)
 
 - Four cards on plasmon-enhanced quantum Raman sensing: biomarker binding (Langmuir), the plasmon as a driven oscillator, the Purcell effect, and spontaneous and stimulated Raman scattering.
@@ -9,7 +20,6 @@ This project follows [Semantic Versioning](https://semver.org). Before version 1
 - The data panel starts its axis at the smallest measured value.
 - Physics tests for the new cards in `tests/sensing.test.mjs`.
 - Pages now publish through a `gh-pages` branch.
-- Known limit: one call to `advance` handles at most 200 000 events. Tests step in short intervals.
 
 ## 0.1.0 (2026-12-03)
 

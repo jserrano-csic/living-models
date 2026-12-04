@@ -1,0 +1,136 @@
+schema: living-models/card@0.1
+id: bowtie-coupling
+title: A gold bowtie as two coupled plasmons
+discipline: [plasmonics, nanophotonics, physics]
+level: graduate
+license: CC-BY-SA-4.0
+authors:
+  - name: Jorge Serrano Gutiérrez
+    affiliation: IMB-CNM (CSIC)
+summary: >-
+  A bowtie antenna is two gold triangles that point at each other across a small gap. Each triangle holds
+  a plasmon, an electron cloud that rings like a mass on a spring. Across the gap the two clouds pull on each other.
+  The pull splits one resonance into two modes and concentrates light in the gap.
+
+parameters:
+  - { id: omega0, label: Resonance of one triangle,  symbol: ω_0, unit: rad/fs,            min: 2.4,  max: 3.2, default: 2.9,  step: 0.01 }
+  - { id: kappa,  label: Coupling strength,          symbol: κ,   unit: "nm³·rad²/fs²",     min: 100,  max: 600, default: 390,  step: 10 }
+  - { id: d,      label: Gap,                        symbol: d,   unit: nm,                min: 5,    max: 40,  default: 10,   step: 0.5 }
+  - { id: gamma,  label: Damping (losses),           symbol: γ,   unit: 1/fs,              min: 0.05, max: 0.4, default: 0.12, step: 0.01 }
+  - { id: sym,    label: "Kick pattern: +1 together, −1 opposite", symbol: s, unit: "1",   min: -1,   max: 1,   default: 1,    step: 2, integer: true }
+
+mechanism:
+  type: ode
+  description: >-
+    A short light pulse kicks both electron clouds at time zero. Each cloud feels the pull of its own ions,
+    the field of the other cloud, and the damping. This simple dipole picture captures the trend.
+    A real bowtie needs a full field simulation, and below about 1 nm electron tunneling adds new physics.
+  state:
+    - { id: x1, label: Left electron cloud,  unit: a.u.,    initial: "1",   rate: v1 }
+    - { id: v1, label: Left velocity,        unit: a.u./fs, initial: "0",   rate: "-omega0^2*x1 + kappa/d^3*x2 - gamma*v1" }
+    - { id: x2, label: Right electron cloud, unit: a.u.,    initial: sym,   rate: v2 }
+    - { id: v2, label: Right velocity,       unit: a.u./fs, initial: "0",   rate: "-omega0^2*x2 + kappa/d^3*x1 - gamma*v2" }
+  render:
+    kind: bowtie
+    left: x1
+    right: x2
+    gap: d
+    gap_range: [5, 40]
+    scale: "0.4"
+
+observables:
+  - { id: f_meas,   label: Measured ringing frequency,  unit: 1/fs, kind: frequency, of: x1, color: "#D55E00" }
+  - { id: lam_meas, label: Measured wavelength,         unit: nm,   kind: expr, expr: "299.792458/f_meas", color: "#D55E00" }
+
+model:
+  equation:
+    lhs: "ẍ₁ ="
+    terms:
+      - text: "−ω_0²x_1"
+        meaning: The pull of the ions in the same triangle. Alone, each triangle rings at ω_0.
+        params: [omega0]
+      - text: "+ (κ/d³) x_2"
+        meaning: The field of the other triangle's electrons. It weakens as 1/d³, so it matters only across small gaps.
+        params: [kappa, d]
+      - text: "− γẋ₁"
+        meaning: Losses in the gold. They damp the ringing and broaden the resonance.
+        params: [gamma]
+  where:
+    K: "kappa/d^3"
+    wb: "sqrt(omega0^2 - K)"
+    wa: "sqrt(omega0^2 + K)"
+    wbd: "sqrt(wb^2 - gamma^2/4)"
+    wad: "sqrt(wa^2 - gamma^2/4)"
+    lambda_single: "2*pi*299.792458/omega0"
+    lambda_bond: "2*pi*299.792458/wb"
+    redshift_nm: "lambda_bond - lambda_single"
+  timeseries:
+    - of: x1
+      expr: "exp(-gamma*t/2)*((1 + sym)/2*(cos(wbd*t) + gamma/(2*wbd)*sin(wbd*t)) + (1 - sym)/2*(cos(wad*t) + gamma/(2*wad)*sin(wad*t)))"
+  curves:
+    - id: hybrid
+      label: Mode wavelength against gap
+      x: { id: d, label: "Gap d (nm)", min: 5, max: 40, current: d }
+      ylabel: "Wavelength (nm)"
+      y: "2*pi*299.792458/sqrt(omega0^2 - kappa/d^3)"
+      observable: lam_meas
+      overlays:
+        - { label: "Antibonding (dark) mode", y: "2*pi*299.792458/sqrt(omega0^2 + kappa/d^3)", color: "#0072B2" }
+        - { label: "One triangle alone", y: "2*pi*299.792458/omega0", color: "#59636e" }
+
+views:
+  timeseries: { series: [x1], window: 40, tunit: fs, ylabel: "Left cloud displacement x₁ (a.u.)" }
+
+data:
+  source: Synthetic dark-field resonance wavelengths (ω₀ = 2.8 rad/fs, κ = 450 nm³·rad²/fs², noise 5 nm). Replace them with your own bowtie measurements.
+  synthetic: true
+  xvar: d
+  xlabel: "Gap d (nm)"
+  ylabel: "Resonance wavelength (nm)"
+  fit: "2*pi*299.792458/sqrt(omega0^2 - kappa/d^3)"
+  x: [5.0, 6.0, 7.0, 8.0, 10.0, 12.0, 15.0, 20.0, 25.0, 30.0, 40.0]
+  y: [915.7, 796.1, 732.4, 716.9, 700.9, 683.3, 681.3, 678.0, 676.5, 674.1, 676.6]
+  yerr: [5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0]
+
+prompts:
+  - question: You narrow the gap from 10 nm to 6 nm. What happens to the bowtie's resonance?
+    set: { d: 6, omega0: 2.9, kappa: 390, gamma: 0.12, sym: 1 }
+    options:
+      - It shifts to shorter wavelengths (blue).
+      - It shifts to longer wavelengths (red), and the gap glows brighter.
+      - It stays where it is.
+    answer: 1
+    explain: >-
+      The clouds now pull on each other strongly. Moving together, they ring more slowly.
+      The resonance moves from about 665 nm to about 733 nm. Opposite charges crowd the two tips, so the gap field grows.
+  - question: You kick the two clouds in opposite directions. How does the bowtie ring?
+    set: { sym: -1, d: 8, omega0: 2.9, kappa: 390, gamma: 0.12 }
+    options:
+      - Faster than one triangle alone, with a dark gap.
+      - Slower, with a bright gap.
+      - Exactly as one triangle alone.
+    answer: 0
+    explain: >-
+      Now the tips carry charges of the same sign, which push apart. The mode rings faster and its wavelength is shorter.
+      The two dipoles cancel, so light from far away hardly excites this mode. Physicists call it dark.
+  - question: You triple the losses, from γ = 0.12 to 0.36 per femtosecond. What changes most?
+    set: { gamma: 0.36, d: 10, omega0: 2.9, kappa: 390, sym: 1 }
+    options:
+      - The ringing frequency.
+      - How long the ringing lasts.
+      - The gap size.
+    answer: 1
+    explain: >-
+      Damping shortens the ringing threefold and broadens the resonance threefold. The frequency barely moves.
+      Losses in gold limit how long light stays in the gap, and so how strong the gap field can grow.
+
+checks:
+  - { name: "Far apart, the bowtie rings like one triangle", curve: hybrid, at: { d: 1e6 }, expect: "2*pi*299.792458/omega0", rtol: 1e-9 }
+  - { name: The two modes straddle the single resonance, expr: "wb^2 + wa^2", expect: "2*omega0^2", tol: 1e-12 }
+  - { name: The splitting equals 2κ/d³ in ω², expr: "wa^2 - wb^2", expect: "2*kappa/d^3", tol: 1e-12 }
+
+sonify:
+  label: Pitch follows the left electron cloud
+  expr: x1
+  range: [-1, 1]
+  hz: [220, 660]

@@ -40,7 +40,13 @@ Each parameter becomes a slider.
 
 ## Expressions
 
-Rates, initial values, curves, and checks are expressions. The language knows numbers, the parameters, the derived quantities in `model.where`, the species or state variables, the observables, and `t`. It supports `+ - * / ^`, parentheses, `pi`, `e`, and these functions: `exp`, `log` (natural), `ln`, `log10`, `sqrt`, `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `sinh`, `cosh`, `tanh`, `abs`, `min`, `max`, `pow`, `floor`, `ceil`, and `sign`. The parser never calls `eval`. A card cannot run arbitrary code.
+Rates, initial values, curves, and checks are expressions. The language knows numbers, the parameters, the derived quantities in `model.where`, the species or state variables, the observables, and `t`. It supports `+ - * / ^`, parentheses, `pi`, `e`, and these functions: `exp`, `log` (natural), `ln`, `log10`, `sqrt`, `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `sinh`, `cosh`, `tanh`, `abs`, `min`, `max`, `pow`, `floor`, `ceil`, `round`, and `sign`. The parser never calls `eval`. A card cannot run arbitrary code.
+
+Comparisons `<`, `>`, `<=`, `>=`, `==`, and `!=` give 1 or 0. `ifelse(c, a, b)` gives `a` when `c` is nonzero, and `b` otherwise.
+
+Special functions: `lgamma` (log of the gamma function), `erf`, `normcdf` (the standard normal distribution), and `probit` (its inverse).
+
+Random draws: `rand()` (uniform on 0 to 1), `gauss()` (standard normal), `bern(p)` (1 with probability p), `binom(n, p)`, and `poisson(mu)`. Only sampler variables may call them. The validator refuses them anywhere else, because checks must give the same answer every time.
 
 ## Mechanism
 
@@ -58,6 +64,8 @@ Use it for anything that counts discrete agents: molecules, cells, people, nucle
 
 The engine runs two paths side by side. The stochastic path fires one event at a time (the Gillespie algorithm). The mean-field path integrates the mass-action equations. The emergence panel draws both. Rates act on counts, not concentrations. For `A + B → C` at rate `k`, the propensity is `k·A·B`. For `A + A → C`, it is `k·A(A−1)/2`.
 
+Add `bins` to count arrivals. `bins: { species: P, width: T }` closes a window every `T` time units and records how many `P` agents appeared in it. Each window becomes one sample with the variable `count`. Statistics and histograms then work as they do for a sampler. Set `flash: false` on a reaction to hide the glow of frequent background events.
+
 ### Type `ode`
 
 Use it for continuous state that a renderer can draw.
@@ -65,10 +73,24 @@ Use it for continuous state that a renderer can draw.
 | Field | Meaning |
 |---|---|
 | `state` | Each variable: `id`, `label`, `unit`, `initial`, and `rate` (its time derivative). |
-| `render.kind` | `spring` in version 0.1. |
+| `render.kind` | `spring` or `bowtie`. |
 | `render.position` | The state variable that sets the drawn position. |
 | `render.forces` | Arrows: a `label`, an `expr`, and a `color`. |
 | `render.draggable` | `true` lets the student drag the object. Release sets the initial value. |
+| `render.left`, `render.right`, `render.gap` | Bowtie only: the two electron displacements and the gap expression. |
+
+### Type `sampler`
+
+Use it for repeated random trials: measurements, patients, photons split at a beam splitter.
+
+| Field | Meaning |
+|---|---|
+| `rate` | Trials per unit of time. |
+| `variables` | Each trial draws these in order. A variable may use the parameters, `model.where`, and the variables above it. |
+| `max_samples` | How many recent trials the page keeps. |
+| `render.kind` | `scatter` (each trial is a dot) or `buckets` (where the photons of the latest trial went). |
+
+A scatter takes `x`, `y`, `xrange`, `yrange`, and labels. Optional parts: `equal: true` for equal axis scales, `color_by` with `classes`, a reference `circle`, a model `ellipse`, and a threshold `vline`. Buckets take `hits`, `total`, and two `labels`.
 
 ## Observables
 
@@ -80,6 +102,9 @@ Observables are numbers measured on the running simulation.
 | `rate` | The production rate of a species over a time window. | `of`, `window` |
 | `integral` | The running time integral of a formula. | `expr` |
 | `frequency` | The frequency of a state variable, from its upward zero crossings. | `of` |
+| `sample` | A statistic of an expression over recent trials. | `of`, `stat` (`mean`, `sd`, `var`, `frac`, `count`), `where`, `last` |
+
+Observables are computed in the order listed. Put `sample` observables before any `expr` observable that uses them.
 
 ## Model
 
@@ -89,7 +114,7 @@ Observables are numbers measured on the running simulation.
 | `equation.terms` | Each term: its `text`, its `meaning` in one or two sentences, and the `params` it depends on. Hovering a term highlights those sliders. |
 | `where` | Derived quantities, evaluated in order. |
 | `timeseries` | Closed-form solutions in `t`, drawn as dashed lines. |
-| `curves` | A prediction against one quantity. Give `x` and either `y` or an `implicit` equation. Name an `observable` to draw the measured value as a live point. |
+| `curves` | A prediction against one quantity. Give `x` and either `y` or an `implicit` equation. Name an `observable` to draw the measured value as a live point. Add `observable_x` when the measurement also sets the point's x value. Add `overlays` to draw comparison curves, such as a limit or a baseline. |
 
 An implicit curve solves `f(var) = 0` by bisection inside `bracket`. Without a sign change it returns `fallback`. The epidemic card uses it for the final-size relation.
 
@@ -101,6 +126,7 @@ An implicit curve solves `f(var) = 0` by bisection inside `bracket`. Without a s
 | `timeseries.window` | The time span of one run. The run pauses at its end. |
 | `timeseries.tunit` | The time unit. |
 | `bars.parts` | Observables shown as one stacked bar, for a conserved total. |
+| `histogram` | Recent trials sorted into bins: `value`, `min`, `max`, `bins`, and `discrete` for whole numbers. `split` with `classes` separates groups. `models` draws expected counts from a density in `x`. |
 
 ## Data
 

@@ -227,3 +227,228 @@ export class SpringView {
     }
   }
 }
+
+// ---------------------------------------------------------------------------
+// A gold bowtie: two triangles tip to tip. Electron clouds slosh. The gap glows.
+// ---------------------------------------------------------------------------
+
+export class BowtieView {
+  constructor(canvas, card) {
+    this.canvas = canvas;
+    this.r = card.mechanism.render;
+    this.peak = 1e-9;
+  }
+
+  draw(scope) {
+    const { ctx: c, w, h } = sizeCanvas(this.canvas);
+    c.clearRect(0, 0, w, h);
+    const r = this.r;
+    const x1 = scope[r.left], x2 = scope[r.right];
+    const gap = evaluate(r.gap, scope);
+    const [gMin, gMax] = r.gap_range ?? [1, 50];
+    const scale = evaluate(r.scale ?? '1', scope);
+    const cy = h * 0.5, cx = w * 0.5;
+    const size = Math.min(w * 0.36, h * 0.8);
+    const gpx = 6 + ((gap - gMin) / (gMax - gMin)) * w * 0.16;   // drawn gap in pixels
+    // Each triangle points at the gap.
+    const tri = (tipX, dir) => {
+      const base = tipX - dir * size;
+      c.beginPath();
+      c.moveTo(tipX, cy);
+      c.lineTo(base, cy - size * 0.55);
+      c.lineTo(base, cy + size * 0.55);
+      c.closePath();
+    };
+    const leftTip = cx - gpx / 2, rightTip = cx + gpx / 2;
+    // Gap field: both dipoles pile charge of opposite sign on the two tips.
+    const field = Math.abs((x1 + x2) / 2) / scale * (gMin / gap) ** 0.5;
+    this.peak = Math.max(this.peak * 0.995, field);
+    const glow = Math.min(1, field / Math.max(this.peak, 1e-9));
+    for (const [tip, dir] of [[leftTip, 1], [rightTip, -1]]) {
+      tri(tip, dir);
+      c.fillStyle = '#d4a72c'; c.fill();
+      c.strokeStyle = '#8a6a12'; c.lineWidth = 1.5; c.stroke();
+    }
+    // Field in the gap, drawn over the tips.
+    const grad = c.createRadialGradient(cx, cy, 0, cx, cy, Math.max(45, gpx * 3));
+    grad.addColorStop(0, `rgba(255,236,150,${0.95 * glow})`);
+    grad.addColorStop(0.5, `rgba(230,159,0,${0.55 * glow})`);
+    grad.addColorStop(1, 'rgba(230,159,0,0)');
+    c.fillStyle = grad;
+    c.beginPath(); c.arc(cx, cy, Math.max(45, gpx * 3), 0, 2 * Math.PI); c.fill();
+    // Charges: a positive x moves the electron cloud to the right.
+    // The right end of each triangle then carries extra electrons (−), the left end exposed ions (+).
+    const mark = (px, sign, q) => {
+      const rad = 3 + 9 * Math.abs(q);
+      c.fillStyle = sign < 0 ? '#0072B2' : '#D55E00';
+      c.globalAlpha = 0.25 + 0.75 * Math.abs(q);
+      c.beginPath(); c.arc(px, cy, rad, 0, 2 * Math.PI); c.fill();
+      c.globalAlpha = 1;
+      if (rad > 7) { c.fillStyle = '#ffffff'; c.font = 'bold 12px system-ui, sans-serif'; c.textAlign = 'center'; c.fillText(sign < 0 ? '−' : '+', px, cy + 4); }
+    };
+    for (const [tip, dir, x] of [[leftTip, 1, x1], [rightTip, -1, x2]]) {
+      const q = Math.max(-1, Math.min(1, x / scale));
+      if (Math.abs(q) < 0.02) continue;
+      const base = tip - dir * size;
+      const rightEnd = Math.max(tip, base) - 8, leftEnd = Math.min(tip, base) + 8;
+      mark(rightEnd, q > 0 ? -1 : 1, q);
+      mark(leftEnd, q > 0 ? 1 : -1, q);
+    }
+    c.fillStyle = '#1f2328'; c.font = '12px system-ui, sans-serif'; c.textAlign = 'center';
+    c.fillText(`gap ${fmtNum(gap)} nm`, cx, cy + size * 0.55 + 18);
+    c.fillStyle = '#59636e';
+    c.fillText('Blue −: extra electrons.  Red +: exposed ions.  Glow: field in the gap.', cx, h - 10);
+  }
+}
+
+function fmtNum(v) { return Number.isFinite(v) ? (+v.toPrecision(3)).toString() : '–'; }
+
+// ---------------------------------------------------------------------------
+// Scatter of recent trials, with optional reference circle, model ellipse, and threshold.
+// ---------------------------------------------------------------------------
+
+export class ScatterView {
+  constructor(canvas, card) {
+    this.canvas = canvas;
+    this.r = card.mechanism.render;
+    this.points = [];
+  }
+
+  reset() { this.points = []; }
+
+  add(events, scope) {
+    const r = this.r;
+    for (const ev of events.slice(-200)) {
+      const s = { ...scope, ...ev.sample };
+      this.points.push({ x: evaluate(r.x, s), y: evaluate(r.y, s), k: r.color_by ? evaluate(r.color_by, s) : 0, age: 0 });
+    }
+    const keep = r.keep ?? 400;
+    if (this.points.length > keep) this.points.splice(0, this.points.length - keep);
+  }
+
+  step(dt) { for (const p of this.points) p.age += dt; }
+
+  draw(scope) {
+    const { ctx: c, w, h } = sizeCanvas(this.canvas);
+    c.clearRect(0, 0, w, h);
+    const r = this.r;
+    const pad = { l: 44, r: 10, t: 10, b: 34 };
+    const [x0, x1] = r.xrange ?? [-4, 4], [y0, y1] = r.yrange ?? [-4, 4];
+    if (r.equal) {
+      // One unit spans the same pixels on both axes, so circles stay round.
+      const unit = Math.min((w - pad.l - pad.r) / (x1 - x0), (h - pad.t - pad.b) / (y1 - y0));
+      const extraX = (w - pad.l - pad.r) - unit * (x1 - x0), extraY = (h - pad.t - pad.b) - unit * (y1 - y0);
+      pad.l += extraX / 2; pad.r += extraX / 2; pad.t += extraY / 2; pad.b += extraY / 2;
+    }
+    // Equal scales keep circles round when both ranges match.
+    const X = (v) => pad.l + ((v - x0) / (x1 - x0)) * (w - pad.l - pad.r);
+    const Y = (v) => h - pad.b - ((v - y0) / (y1 - y0)) * (h - pad.t - pad.b);
+    c.strokeStyle = '#d0d7de'; c.lineWidth = 1;
+    c.strokeRect(pad.l, pad.t, w - pad.l - pad.r, h - pad.t - pad.b);
+    c.font = '12px system-ui, sans-serif'; c.fillStyle = '#59636e';
+    c.textAlign = 'center'; c.fillText(r.xlabel ?? '', pad.l + (w - pad.l - pad.r) / 2, h - pad.b + 26);
+    c.save(); c.translate(pad.l - 32, pad.t + (h - pad.t - pad.b) / 2); c.rotate(-Math.PI / 2); c.fillText(r.ylabel ?? '', 0, 0); c.restore();
+    if (x0 < 0 && x1 > 0) { c.strokeStyle = '#eaeef2'; c.beginPath(); c.moveTo(X(0), pad.t); c.lineTo(X(0), h - pad.b); c.stroke(); }
+    if (y0 < 0 && y1 > 0) { c.strokeStyle = '#eaeef2'; c.beginPath(); c.moveTo(pad.l, Y(0)); c.lineTo(w - pad.r, Y(0)); c.stroke(); }
+    c.save();
+    c.beginPath(); c.rect(pad.l, pad.t, w - pad.l - pad.r, h - pad.t - pad.b); c.clip();
+    const classes = r.classes ?? [{ color: '#0072B2' }];
+    for (const p of this.points) {
+      c.globalAlpha = Math.max(0.15, 1 - p.age / 6);
+      c.fillStyle = classes[Math.round(p.k)]?.color ?? '#0072B2';
+      c.beginPath();
+      if (Math.round(p.k) === 1) c.rect(X(p.x) - 3, Y(p.y) - 3, 6, 6); else c.arc(X(p.x), Y(p.y), 3, 0, 2 * Math.PI);
+      c.fill();
+    }
+    c.globalAlpha = 1;
+    const sx = (w - pad.l - pad.r) / (x1 - x0), sy = (h - pad.t - pad.b) / (y1 - y0);
+    if (r.circle) {
+      const rad = evaluate(r.circle.r, scope);
+      c.beginPath(); c.ellipse(X(0), Y(0), rad * sx, rad * sy, 0, 0, 2 * Math.PI);
+      c.strokeStyle = 'rgba(255,255,255,0.9)'; c.lineWidth = 4; c.stroke();
+      c.strokeStyle = '#424a53'; c.setLineDash([5, 4]); c.lineWidth = 2; c.stroke();
+      c.setLineDash([]);
+    }
+    if (r.ellipse) {
+      const e = r.ellipse;
+      const a = evaluate(e.a, scope), b = evaluate(e.b, scope), ang = evaluate(e.angle ?? '0', scope);
+      const ex = evaluate(e.cx ?? '0', scope), ey = evaluate(e.cy ?? '0', scope);
+      c.beginPath();
+      for (let i = 0; i <= 120; i++) {
+        const u = (2 * Math.PI * i) / 120;
+        const px = ex + a * Math.cos(u) * Math.cos(ang) - b * Math.sin(u) * Math.sin(ang);
+        const py = ey + a * Math.cos(u) * Math.sin(ang) + b * Math.sin(u) * Math.cos(ang);
+        if (i === 0) c.moveTo(X(px), Y(py)); else c.lineTo(X(px), Y(py));
+      }
+      c.strokeStyle = 'rgba(255,255,255,0.9)'; c.lineWidth = 5; c.stroke();
+      c.strokeStyle = '#1f2328'; c.lineWidth = 2.5; c.stroke();
+    }
+    if (r.vline) {
+      const vx = evaluate(r.vline.x, scope);
+      c.strokeStyle = '#1f2328'; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(X(vx), pad.t); c.lineTo(X(vx), h - pad.b); c.stroke();
+      if (r.vline.label) { c.fillStyle = '#1f2328'; c.textAlign = 'left'; c.fillText(r.vline.label, X(vx) + 5, pad.t + 14); }
+    }
+    c.restore();
+    // Axis tick labels at the ends.
+    c.fillStyle = '#59636e'; c.textAlign = 'center';
+    c.fillText(fmtNum(x0), pad.l, h - pad.b + 14); c.fillText(fmtNum(x1), w - pad.r - 8, h - pad.b + 14);
+    c.textAlign = 'right';
+    c.fillText(fmtNum(y0), pad.l - 4, h - pad.b); c.fillText(fmtNum(y1), pad.l - 4, pad.t + 10);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Two buckets: where the photons of the latest trial went.
+// ---------------------------------------------------------------------------
+
+export class BucketsView {
+  constructor(canvas, card) {
+    this.canvas = canvas;
+    this.r = card.mechanism.render;
+    this.last = null;
+  }
+
+  reset() { this.last = null; }
+
+  add(events, scope) {
+    if (!events.length) return;
+    const s = { ...scope, ...events[events.length - 1].sample };
+    this.last = { hits: Math.round(evaluate(this.r.hits, s)), total: Math.round(evaluate(this.r.total, s)) };
+  }
+
+  step() {}
+
+  draw() {
+    const { ctx: c, w, h } = sizeCanvas(this.canvas);
+    c.clearRect(0, 0, w, h);
+    const labels = this.r.labels ?? ['Detector A', 'Detector B'];
+    const colors = ['#0072B2', '#E69F00'];
+    c.font = '12px system-ui, sans-serif';
+    if (!this.last) { c.fillStyle = '#59636e'; c.textAlign = 'center'; c.fillText('Waiting for the first trial…', w / 2, h / 2); return; }
+    const { hits, total } = this.last;
+    const counts = [hits, total - hits];
+    const colW = w * 0.36, top = 28, bottom = h - 34;
+    counts.forEach((n, j) => {
+      const x0 = j === 0 ? w * 0.08 : w * 0.56;
+      c.strokeStyle = '#d0d7de'; c.lineWidth = 1.5;
+      c.beginPath(); c.moveTo(x0, top); c.lineTo(x0, bottom); c.lineTo(x0 + colW, bottom); c.lineTo(x0 + colW, top); c.stroke();
+      // Dots fill the bucket from the bottom. Large trials draw at most 1000 dots.
+      const shown = Math.min(n, 1000);
+      const per = Math.max(1, Math.floor(Math.sqrt((shown * colW) / (bottom - top))) + 1);
+      const cell = colW / per;
+      c.fillStyle = colors[j];
+      for (let i = 0; i < shown; i++) {
+        const cx = x0 + cell * ((i % per) + 0.5), cy = bottom - cell * (Math.floor(i / per) + 0.5);
+        if (cy < top) break;
+        c.beginPath();
+        if (j === 1) c.rect(cx - cell * 0.3, cy - cell * 0.3, cell * 0.6, cell * 0.6); else c.arc(cx, cy, Math.max(1, cell * 0.32), 0, 2 * Math.PI);
+        c.fill();
+      }
+      c.fillStyle = '#1f2328'; c.textAlign = 'center';
+      c.fillText(`${labels[j]}: ${n}`, x0 + colW / 2, h - 14);
+    });
+    c.fillStyle = '#59636e'; c.textAlign = 'center';
+    c.fillText(`Latest trial: ${total} photons`, w / 2, 16);
+  }
+}

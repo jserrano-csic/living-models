@@ -4,7 +4,7 @@
 // Usage: node tools/build.mjs [cards/*.yaml]
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync, cpSync } from 'node:fs';
 import { basename } from 'node:path';
 import { build } from 'esbuild';
 import { checkFile, loadCard } from './validate.mjs';
@@ -23,6 +23,25 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const safeJson = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
 
 mkdirSync(`${root}dist`, { recursive: true });
+
+// Link previews: absolute addresses need the site's home page, set in package.json.
+const site = (JSON.parse(readFileSync(`${root}package.json`, 'utf8')).homepage ?? '').replace(/\/?$/, '/');
+if (existsSync(`${root}assets/og`)) cpSync(`${root}assets/og`, `${root}dist/assets/og`, { recursive: true });
+const previewOf = (id) => (existsSync(`${root}assets/og/${id}.jpg`) ? `assets/og/${id}.jpg` : 'assets/og/living-models.png');
+const metaTags = ({ title, description, path, image }) => site ? `
+<link rel="canonical" href="${site}${path}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Living Models">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(description)}">
+<meta property="og:url" content="${site}${path}">
+<meta property="og:image" content="${site}${image}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(title)}">
+<meta name="twitter:description" content="${esc(description)}">
+<meta name="twitter:image" content="${site}${image}">` : '';
 const built = [];
 let failed = false;
 for (const f of files) {
@@ -39,7 +58,7 @@ for (const f of files) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(card.title)} · Living Models</title>
-<meta name="description" content="${esc(card.summary)}">
+<meta name="description" content="${esc(card.summary)}">${metaTags({ title: `${card.title} · Living Models`, description: card.summary, path: `${card.id}.html`, image: previewOf(card.id) })}
 <style>${css}</style>
 </head>
 <body>
@@ -55,12 +74,14 @@ for (const f of files) {
   console.log(`✓ dist/${card.id}.html (${(html.length / 1024).toFixed(0)} kB)`);
 }
 
+const galleryDescription = `Free, open, interactive science cards. Each shows a concept at four linked levels: mechanism, emergence, model, and data. ${built.length} cards, from plasmonics and quantum sensing to epidemiology.`;
 const gallery = `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Living Models · gallery</title>
+<meta name="description" content="${esc(galleryDescription)}">${metaTags({ title: 'Living Models: see the cause behind the curve', description: galleryDescription, path: '', image: 'assets/og/living-models.png' })}
 <style>${css}
 .gal { max-width: 960px; margin: 0 auto; padding: 28px 20px; }
 .gal h1 { font-size: 1.8rem; margin: 0 0 6px; }
@@ -87,4 +108,17 @@ ${built.map((c) => `<a class="card" href="${c.id}.html"><div class="lm-tags">${c
 `;
 writeFileSync(`${root}dist/index.html`, gallery);
 console.log('✓ dist/index.html');
+
+// Search engines: a sitemap of every page, and a robots file that points to it.
+if (site) {
+  const today = new Date().toISOString().slice(0, 10);
+  const urls = ['', ...built.map((c) => `${c.id}.html`)];
+  writeFileSync(`${root}dist/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls.map((u) => `  <url><loc>${site}${u}</loc><lastmod>${today}</lastmod></url>`).join('\n')}
+</urlset>
+`);
+  writeFileSync(`${root}dist/robots.txt`, `User-agent: *\nAllow: /\nSitemap: ${site}sitemap.xml\n`);
+  console.log('✓ dist/sitemap.xml and dist/robots.txt');
+}
 process.exit(failed ? 1 : 0);

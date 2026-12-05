@@ -7,7 +7,8 @@ Living Models welcomes new cards, fixes, translations, and classroom reports. Th
 1. Open an issue with the **New card** template. Name the concept, the level, and the idea students should feel.
 2. Copy `templates/card-template.yaml` to `cards/<id>.yaml`.
 3. Run `npm run check`. It validates every card, runs the tests, and builds the pages.
-4. Open a pull request. Describe how you tested the prompts with students, if you did.
+4. Optional: run `python tools/og/render.py` after `npm run build` to give your card its own link-preview image.
+5. Open a pull request. Describe how you tested the prompts with students, if you did.
 
 A reviewer with knowledge of the field checks the science. A second reviewer checks the pedagogy and the writing.
 

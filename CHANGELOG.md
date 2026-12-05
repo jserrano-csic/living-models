@@ -2,6 +2,13 @@
 
 This project follows [Semantic Versioning](https://semver.org). Before version 1.0, a minor release may change the card format.
 
+## Unreleased
+
+- Link previews: every page carries Open Graph and Twitter tags with its own preview image, so shared links show a picture and a summary.
+- A sitemap for search engines, and a robots file.
+- `tools/og/render.py` renders the preview images, and `assets/og/github-social-preview.png` serves as the repository's social preview.
+- The citation now reads "Serrano, J." The README and CITATION.cff carry the Zenodo DOI.
+
 ## 0.4.0 (2026-12-04)
 
 - Eight cards: SERS hot spots and reproducibility, Raman linewidth and phonon lifetime, SRS versus CARS, the photon budget of a living sample, Fano resonance, phonons in a diatomic chain, a qubit on the Bloch sphere, and diffusion as a random walk.

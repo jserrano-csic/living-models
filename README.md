@@ -1,5 +1,7 @@
 # Living Models
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24870829.svg)](https://doi.org/10.5281/zenodo.24870829) [![Live site](https://img.shields.io/badge/try%20it-live%20site-0b5cad)](https://jserrano-csic.github.io/living-models/)
+
 Living Models shows a scientific concept at four linked levels. Students watch the mechanism, see a pattern emerge from it, read the equation that summarizes it, and test that equation against data. One slider moves all four views at once.
 
 Most teaching graphs are static. A student sees the curve but not the cause. Living Models puts the cause on screen. The curve grows out of it in real time.
@@ -95,7 +97,9 @@ npm run check        # validate, test, and build
 
 ## Cite
 
-See [CITATION.cff](CITATION.cff). Each tagged release receives a DOI from Zenodo.
+Serrano Gutiérrez, J. *Living Models: linked mechanism, emergence, model, and data views for teaching science.* Zenodo. https://doi.org/10.5281/zenodo.24870829
+
+This DOI always points to the latest version. Each release also has its own DOI on Zenodo. GitHub reads [CITATION.cff](CITATION.cff) and offers the citation in other formats under **Cite this repository**.
 
 ## Status
 

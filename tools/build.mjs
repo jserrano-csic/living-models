@@ -80,7 +80,7 @@ const gallery = `<!DOCTYPE html>
 <div class="cards">
 ${built.map((c) => `<a class="card" href="${c.id}.html"><div class="lm-tags">${c.discipline.map((d) => `<span class="lm-tag">${esc(d)}</span>`).join('')}</div><h2>${esc(c.title)}</h2><p>${esc(c.summary)}</p></a>`).join('\n')}
 </div>
-<p class="lm-foot">Code AGPL-3.0-or-later · cards CC BY-SA 4.0</p>
+<p class="lm-foot">Code AGPL-3.0-or-later · cards CC BY-SA 4.0 · <a href="https://github.com/jserrano-csic/living-models">source</a> · cite: <a href="https://doi.org/10.5281/zenodo.24870829">doi:10.5281/zenodo.24870829</a></p>
 </div>
 </body>
 </html>

@@ -7,7 +7,7 @@ tags:
   - stochastic simulation
   - open educational resources
 authors:
-  - name: Jorge Serrano Gutiérrez
+  - name: Jorge Serrano
     orcid: 0000-0002-5870-1462
     affiliation: 1
 affiliations:

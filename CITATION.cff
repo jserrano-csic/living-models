@@ -9,7 +9,7 @@ repository-code: "https://github.com/jserrano-csic/living-models"
 url: "https://jserrano-csic.github.io/living-models/"
 doi: 10.5281/zenodo.24870829
 authors:
-  - family-names: "Serrano Gutiérrez"
+  - family-names: "Serrano"
     given-names: "Jorge"
     affiliation: "Instituto de Microelectrónica de Barcelona, IMB-CNM (CSIC)"
     orcid: "https://orcid.org/0000-0002-5870-1462"

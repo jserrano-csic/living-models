@@ -97,7 +97,7 @@ npm run check        # validate, test, and build
 
 ## Cite
 
-Serrano Gutiérrez, J. *Living Models: linked mechanism, emergence, model, and data views for teaching science.* Zenodo. https://doi.org/10.5281/zenodo.24870829
+Serrano, J. *Living Models: linked mechanism, emergence, model, and data views for teaching science.* Zenodo. https://doi.org/10.5281/zenodo.24870829
 
 This DOI always points to the latest version. Each release also has its own DOI on Zenodo. GitHub reads [CITATION.cff](CITATION.cff) and offers the citation in other formats under **Cite this repository**.
 

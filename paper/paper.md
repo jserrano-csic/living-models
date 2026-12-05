@@ -8,7 +8,7 @@ tags:
   - open educational resources
 authors:
   - name: Jorge Serrano Gutiérrez
-    orcid: 0000-0000-0000-0000
+    orcid: 0000-0002-5870-1462
     affiliation: 1
 affiliations:
   - name: Instituto de Microelectrónica de Barcelona, IMB-CNM (CSIC), Bellaterra, Spain

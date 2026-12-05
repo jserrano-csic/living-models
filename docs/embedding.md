@@ -5,7 +5,7 @@ Each built card is one HTML file with no outside dependencies. It runs from a ha
 ## A web page or a course site
 
 ```html
-<iframe src="https://YOUR-SITE/living-models/michaelis-menten.html"
+<iframe src="https://jserrano-csic.github.io/living-models/michaelis-menten.html"
         width="100%" height="1250" style="border:0" title="Enzyme kinetics"></iframe>
 ```
 

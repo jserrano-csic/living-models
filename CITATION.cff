@@ -5,14 +5,18 @@ type: software
 version: 0.4.0
 date-released: 2026-12-04
 license: AGPL-3.0-or-later
-repository-code: "https://github.com/OWNER/living-models"
+repository-code: "https://github.com/jserrano-csic/living-models"
+url: "https://jserrano-csic.github.io/living-models/"
 authors:
   - family-names: "Serrano Gutiérrez"
     given-names: "Jorge"
     affiliation: "Instituto de Microelectrónica de Barcelona, IMB-CNM (CSIC)"
-    orcid: "https://orcid.org/0000-0000-0000-0000"
+    orcid: "https://orcid.org/0000-0002-5870-1462"
 keywords:
   - science education
   - interactive simulation
   - visualization
   - open educational resources
+contact:
+  - name: "Living Models maintainers"
+    email: "livingmodels.project@gmail.com"

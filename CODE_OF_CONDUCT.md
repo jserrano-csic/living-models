@@ -17,4 +17,4 @@ Living Models serves students and teachers in every field and every country. We 
 
 ## Reporting
 
-Write to the maintainers at CONTACT-EMAIL. We answer every report and keep it confidential. Maintainers may warn, suspend, or remove anyone who breaks this code.
+Write to the maintainers at livingmodels.project@gmail.com. We answer every report and keep it confidential. Maintainers may warn, suspend, or remove anyone who breaks this code.

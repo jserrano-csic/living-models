@@ -6,6 +6,7 @@ This project follows [Semantic Versioning](https://semver.org). Before version 1
 
 - Link previews: every page carries Open Graph and Twitter tags with its own preview image, so shared links show a picture and a summary.
 - A sitemap for search engines, and a robots file.
+- Files placed in `static/` are copied to the root of the website.
 - `tools/og/render.py` renders the preview images, and `assets/og/github-social-preview.png` serves as the repository's social preview.
 - The citation now reads "Serrano, J." The README and CITATION.cff carry the Zenodo DOI.
 

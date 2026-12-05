@@ -27,6 +27,8 @@ mkdirSync(`${root}dist`, { recursive: true });
 // Link previews: absolute addresses need the site's home page, set in package.json.
 const site = (JSON.parse(readFileSync(`${root}package.json`, 'utf8')).homepage ?? '').replace(/\/?$/, '/');
 if (existsSync(`${root}assets/og`)) cpSync(`${root}assets/og`, `${root}dist/assets/og`, { recursive: true });
+// Files in static/ go to the site's root unchanged, for example a search-engine verification file.
+if (existsSync(`${root}static`)) cpSync(`${root}static`, `${root}dist`, { recursive: true, filter: (src) => !basename(src).startsWith('.') });
 const previewOf = (id) => (existsSync(`${root}assets/og/${id}.jpg`) ? `assets/og/${id}.jpg` : 'assets/og/living-models.png');
 const metaTags = ({ title, description, path, image }) => site ? `
 <link rel="canonical" href="${site}${path}">

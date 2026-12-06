@@ -2,6 +2,10 @@
 
 This project follows [Semantic Versioning](https://semver.org). Before version 1.0, a minor release may change the card format.
 
+## Unreleased
+
+- The citation now uses the Zenodo DOI for all versions, 10.5281/zenodo.24870828. It always resolves to the newest release.
+
 ## 0.5.0 (2026-12-06)
 
 - Seven Raman spectroscopy cards: isotopes and the Raman line (Si, GaAs, GaN), stress and the silicon line (hydrostatic, biaxial, uniaxial), polarization selection rules in silicon, Raman thermometry in a bulk crystal and a nanowire, phonon confinement in nanocrystals, LO phonon–plasmon coupling, and far field versus near field in TERS.

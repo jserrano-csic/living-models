@@ -7,7 +7,7 @@ date-released: 2026-12-06
 license: AGPL-3.0-or-later
 repository-code: "https://github.com/jserrano-csic/living-models"
 url: "https://jserrano-csic.github.io/living-models/"
-doi: 10.5281/zenodo.24870829
+doi: 10.5281/zenodo.24870828
 authors:
   - family-names: "Serrano"
     given-names: "Jorge"

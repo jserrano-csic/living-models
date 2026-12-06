@@ -402,7 +402,13 @@ export class Observer {
         const x = s[o.of];
         const sign = Math.sign(x);
         const list = (this.crossings[o.id] ??= []);
-        if (this.prevSign[o.id] < 0 && sign > 0) list.push(t);
+        if (this.prevSign[o.id] < 0 && sign > 0) {
+          // Interpolate the crossing time between the last two samples, so the estimate
+          // does not depend on how often the page samples the motion.
+          const p = this.lastScope, xp = p ? p[o.of] : NaN;
+          const tc = p && Number.isFinite(xp) && x !== xp && p.t < t ? p.t + ((t - p.t) * -xp) / (x - xp) : t;
+          list.push(tc);
+        }
         this.prevSign[o.id] = sign || this.prevSign[o.id];
         while (list.length > 4) list.shift();
         this.out[o.id] = list.length >= 2 ? (list.length - 1) / (list[list.length - 1] - list[0]) : NaN;

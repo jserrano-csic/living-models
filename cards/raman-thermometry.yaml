@@ -1,0 +1,159 @@
+schema: living-models/card@0.1
+id: raman-thermometry
+title: Raman thermometry in a bulk crystal and a nanowire
+discipline: [solid-state physics, spectroscopy, heat transport]
+level: undergraduate
+license: CC-BY-SA-4.0
+authors:
+  - name: Jorge Serrano Gutiérrez
+    affiliation: IMB-CNM (CSIC)
+summary: >-
+  The laser that excites the Raman spectrum also heats the sample. A thick crystal spreads the heat in all directions and
+  barely warms. A thin nanowire can only pass heat along its length, so the same laser heats it by hundreds of kelvin.
+  The spectrum is its own thermometer. Anti-Stokes photons need a phonon that is already there, and phonons grow more common as the sample warms.
+
+parameters:
+  - { id: P,    label: Laser power on the sample,         symbol: P,   unit: mW,      min: 0.01, max: 1,     default: 0.2,   step: 0.01 }
+  - { id: geom, label: "Sample: 0 bulk crystal, 1 suspended nanowire", symbol: geom, unit: "1", min: 0, max: 1, default: 1, step: 1, integer: true }
+  - { id: d,    label: Nanowire diameter,                 symbol: d,   unit: nm,      min: 50,   max: 500,   default: 100,   step: 5 }
+  - { id: Nph,  label: Raman photons per acquisition,     symbol: N,   unit: photons, min: 1000, max: 100000, default: 20000, step: 1000, scale: log }
+  - { id: chi,  label: Thermal shift of the peak,         symbol: χ,   unit: cm⁻¹/K,  min: -0.03, max: -0.015, default: -0.022, step: 0.001 }
+
+mechanism:
+  type: sampler
+  description: >-
+    Each acquisition collects N Raman photons from the hot spot. Each photon is anti-Stokes with a probability set by the
+    temperature, and Stokes otherwise. The page estimates the temperature from the ratio of the two counts.
+    The buckets show where the photons of the latest acquisition went.
+  rate: "8"
+  max_samples: 800
+  variables:
+    - { id: nas,  label: Anti-Stokes photons, expr: "binom(Nph, pAS)" }
+    - { id: Test, label: Temperature estimate, expr: "1.438777*nu0/ln(pref*(Nph - max(nas, 1))/max(nas, 1))" }
+  render:
+    kind: buckets
+    hits: nas
+    total: Nph
+    labels: [Anti-Stokes, Stokes]
+
+observables:
+  - { id: Tm,  label: Measured temperature,  unit: K,   kind: sample, of: Test, stat: mean, last: 40, color: "#D55E00" }
+  - { id: Tsd, label: Spread of single estimates, unit: K, kind: sample, of: Test, stat: sd, last: 200, color: "#0072B2" }
+  - { id: rm,  label: Measured anti-Stokes/Stokes ratio, unit: "1", kind: sample, of: "nas/(Nph - nas)", stat: mean, last: 40, color: "#D55E00" }
+
+model:
+  equation:
+    lhs: "I_{aS} / I_{S} ="
+    terms:
+      - text: "((ν_L + ν)/(ν_L − ν))³"
+        meaning: Anti-Stokes photons carry more energy. A detector that counts photons sees this small factor, here 1.18 for a 532 nm laser.
+        params: []
+      - text: "· exp(−hcν/kT)"
+        meaning: The Boltzmann factor. An anti-Stokes event needs a phonon that is already present. At 293 K only 1 photon in 11 is anti-Stokes for silicon's 520.7 cm⁻¹ line.
+        params: [P, geom, d]
+      - text: "T = T₀ + ΔT"
+        meaning: "Laser heating. Bulk: ΔT = P_{abs}/(2√π κ w), heat spreads in three dimensions. Suspended wire: ΔT = P_{abs} L/(4κA), heat leaves only along the wire."
+        params: [P, geom, d]
+  where:
+    T0: "293"
+    nu0: "520.7"
+    pref: "((1e7/532 + nu0)/(1e7/532 - nu0))^3"
+    _kb: "148"
+    kw: "_kb*d/(d + 250)"
+    dT_bulk: "0.6*P*1e-3/(2*sqrt(pi)*_kb*0.5e-6)"
+    dT_wire: "0.6*erf(d*1e-3/(sqrt(2)*0.5))*P*1e-3*5e-6/(4*kw*pi*(d*1e-9)^2/4)"
+    Ttrue: "T0 + ifelse(geom > 0.5, dT_wire, dT_bulk)"
+    ratio: "pref*exp(-1.438777*nu0/Ttrue)"
+    pAS: "ratio/(1 + ratio)"
+    peak: "nu0 + chi*(Ttrue - T0)"
+    sd_model: "Ttrue^2/(1.438777*nu0)*sqrt(1/(Nph*pAS) + 1/(Nph*(1 - pAS)))"
+  curves:
+    - id: heating
+      label: Temperature of the hot spot against laser power
+      x: { id: P, label: "Laser power P (mW)", min: 0, max: 1, current: P }
+      ylabel: "Temperature (K)"
+      y: "293 + ifelse(geom > 0.5, 0.6*erf(d*1e-3/(sqrt(2)*0.5))*P*1e-3*5e-6/(4*kw*pi*(d*1e-9)^2/4), 0.6*P*1e-3/(2*sqrt(pi)*148*0.5e-6))"
+      observable: Tm
+      yzero: false
+      overlays:
+        - { label: Bulk crystal, y: "293 + 0.6*P*1e-3/(2*sqrt(pi)*148*0.5e-6)", color: "#0072B2" }
+        - { label: "Suspended nanowire", y: "293 + 0.6*erf(d*1e-3/(sqrt(2)*0.5))*P*1e-3*5e-6/(4*kw*pi*(d*1e-9)^2/4)", color: "#E69F00" }
+    - id: thermometer
+      label: The thermometer, anti-Stokes over Stokes
+      x: { id: T, label: "Temperature T (K)", min: 200, max: 1200, current: Ttrue }
+      ylabel: "Anti-Stokes / Stokes"
+      y: "pref*exp(-1.438777*nu0/T)"
+      observable: rm
+
+views:
+  timeseries: { series: [Tm], window: 30, tunit: s, ylabel: "Measured temperature (K)" }
+  histogram:
+    title: Temperature from each acquisition
+    value: Test
+    min: 200
+    max: 1200
+    bins: 100
+    xlabel: "Temperature estimate (K)"
+    models:
+      - { label: Expected spread, density: "exp(-(x - Ttrue)^2/(2*sd_model^2))/(sd_model*sqrt(2*pi))" }
+
+data:
+  source: >-
+    Synthetic temperatures of a suspended silicon nanowire (d = 100 nm, 5 µm long, laser spot radius 0.5 µm),
+    from anti-Stokes/Stokes ratios of 20 000 photons per point. Replace them with your own.
+    Model constants: absorbed fraction 0.6, bulk conductivity 148 W/(m·K), and a boundary-scattering estimate
+    κ_{wire} = κ·d/(d + 250 nm). The model ignores that κ falls as the wire warms.
+  synthetic: true
+  xvar: P
+  xlabel: "Laser power P (mW)"
+  ylabel: "Temperature (K)"
+  yzero: false
+  fit: "293 + 0.6*erf(d*1e-3/(sqrt(2)*0.5))*P*1e-3*5e-6/(4*kw*pi*(d*1e-9)^2/4)"
+  x: [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.8, 1.0]
+  y: [297.1, 322.1, 362.0, 402.4, 442.3, 467.5, 513.3, 576.7, 638.5]
+  yerr: [3.0, 3.2, 3.7, 4.2, 4.8, 5.2, 6.1, 7.3, 8.7]
+
+prompts:
+  - question: The laser delivers 0.2 mW. How much does it heat a bulk silicon crystal?
+    set: { geom: 0, P: 0.2, d: 100, Nph: 20000 }
+    options:
+      - Less than 1 K.
+      - About 70 K.
+      - About 300 K.
+    answer: 0
+    explain: >-
+      Heat flows away in all directions from a spot 1 µm wide, and silicon conducts heat well. The rise is about 0.5 K,
+      far below the spread of the estimates. In a bulk crystal, 0.2 mW is safe.
+  - question: Same laser, same 0.2 mW, on a suspended nanowire 100 nm thick. How hot does the wire get?
+    set: { geom: 1, P: 0.2, d: 100, Nph: 20000 }
+    options:
+      - About 1 K above room temperature, as in bulk.
+      - About 70 K above room temperature.
+      - It melts.
+    answer: 1
+    explain: >-
+      The wire catches only part of the beam, but heat can leave only along it, through a cross-section of 0.008 µm².
+      Its conductivity is also lower, since phonons scatter at the surface. The peak would move by about −1.6 cm⁻¹.
+      In nanowires, a red shift may be heat, not size or stress.
+  - question: With 1000 photons, single estimates scatter by about ±17 K. How many photons give about ±4 K?
+    set: { geom: 1, P: 0.2, d: 100, Nph: 1000 }
+    options:
+      - About 4000.
+      - About 16 000.
+      - About 2000.
+    answer: 1
+    explain: >-
+      The counts follow Poisson statistics, so the spread falls as 1/√N. A four-fold gain in precision needs sixteen times the photons.
+      Watch the histogram narrow as you raise N. A longer acquisition at low power often beats a short one at high power.
+
+checks:
+  - { name: "At 293 K, about 1 photon in 11 is anti-Stokes", expr: pAS, at: { P: 0 }, expect: 0.0839, tol: 0.001 }
+  - { name: "Bulk: 1 mW heats by about 2.3 K", curve: heating, at: { P: 1, geom: 0 }, expect: 295.29, tol: 0.02 }
+  - { name: "The thermometer curve at the hot-spot temperature gives the model ratio", curve: thermometer, at: { T: 500 }, expect: "pref*exp(-1.438777*520.7/500)", tol: 1e-12 }
+  - { name: "No laser, no heating", expr: Ttrue, at: { P: 0 }, expect: 293, tol: 1e-9 }
+
+sonify:
+  label: Pitch follows the measured temperature
+  expr: Tm
+  range: [250, 1000]
+  hz: [180, 720]

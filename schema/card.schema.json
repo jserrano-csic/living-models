@@ -896,6 +896,11 @@
         "observable_x": {
           "type": "string",
           "description": "Observable that sets the live point's x value. Without it, x.current does."
+        },
+        "yzero": {
+          "type": "boolean",
+          "default": true,
+          "description": "False lets the y axis start near the smallest value instead of at zero. Use it for small shifts on a large value."
         }
       },
       "oneOf": [
@@ -941,6 +946,11 @@
         "synthetic": {
           "type": "boolean",
           "description": "True marks demonstration data. The viewer shows a warning badge."
+        },
+        "yzero": {
+          "type": "boolean",
+          "default": true,
+          "description": "False lets the y axis of the data panel start near the smallest value instead of at zero."
         },
         "xvar": {
           "$ref": "#/$defs/identifier",

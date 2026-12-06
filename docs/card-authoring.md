@@ -119,6 +119,8 @@ Observables are computed in the order listed. Put `sample` observables before an
 | `timeseries` | Closed-form solutions in `t`, drawn as dashed lines. |
 | `curves` | A prediction against one quantity. Give `x` and either `y` or an `implicit` equation. Name an `observable` to draw the measured value as a live point. Add `observable_x` when the measurement also sets the point's x value. Add `overlays` to draw comparison curves, such as a limit or a baseline. |
 
+A curve's y axis starts at zero. Set `yzero: false` to let it start near the smallest value, for a small shift on a large value such as a Raman line. The data panel takes the same field.
+
 An implicit curve solves `f(var) = 0` by bisection inside `bracket`. Without a sign change it returns `fallback`. The epidemic card uses it for the final-size relation.
 
 ## Views

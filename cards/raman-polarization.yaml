@@ -1,0 +1,126 @@
+schema: living-models/card@0.1
+id: raman-polarization
+title: Polarization selection rules in silicon
+discipline: [solid-state physics, spectroscopy, crystal symmetry]
+level: undergraduate
+license: CC-BY-SA-4.0
+authors:
+  - name: Jorge Serrano Gutiérrez
+    affiliation: IMB-CNM (CSIC)
+summary: >-
+  The Raman signal of a crystal depends on how the light's polarization lines up with the crystal axes. Silicon's Raman tensor
+  links light polarized along x to scattered light along y, and never back to x. So with parallel polarizers along a cube edge
+  the silicon line vanishes, and along a diagonal it is strongest. Rotate the wafer, and the signal swings four times per turn.
+
+parameters:
+  - { id: th,   label: "Wafer rotation (laser polarization from [100])", symbol: θ, unit: °, min: 0, max: 180, default: 30, step: 1 }
+  - { id: conf, label: "Analyzer: 0 parallel, 1 crossed",              symbol: conf, unit: "1", min: 0, max: 1, default: 0, step: 1, integer: true }
+  - { id: N0,   label: Counts at the strongest setting,                symbol: N₀, unit: counts, min: 20, max: 2000, default: 400, step: 10, scale: log }
+
+mechanism:
+  type: sampler
+  description: >-
+    Light falls on a (001) silicon wafer and the backscattered Raman photons pass an analyzer. Each dot is one acquisition
+    at the current wafer angle: the counts follow Poisson statistics. Rotate the wafer step by step to trace the pattern.
+  rate: "12"
+  max_samples: 3000
+  variables:
+    - { id: ang, label: Wafer angle, expr: "th + 0.8*(rand() - 0.5)" }
+    - { id: cnt, label: Counts,      expr: "poisson(N0*Imod)" }
+    - { id: rel, label: Counts relative to N₀, expr: "cnt/N0" }
+  render:
+    kind: scatter
+    x: ang
+    y: rel
+    xrange: [0, 180]
+    yrange: [0, 1.4]
+    xlabel: "Wafer rotation θ (°)"
+    ylabel: "Counts relative to N₀"
+    keep: 3000
+
+observables:
+  - { id: cm, label: Mean counts (last 20), unit: counts, kind: sample, of: cnt, stat: mean, last: 20, color: "#D55E00" }
+
+model:
+  equation:
+    lhs: "I ∝"
+    terms:
+      - text: "|e_s · R · e_i|²"
+        meaning: The Raman tensor R couples the incident polarization e_i to the scattered polarization e_s. Backscattering from (001) sees only the phonon along z.
+        params: []
+      - text: "R_z = d(x̂ŷ + ŷx̂)"
+        meaning: For the z phonon, R links x to y and y to x, never x to x. This follows from the cubic symmetry of silicon.
+        params: []
+      - text: "⇒ parallel: sin²2θ, crossed: cos²2θ"
+        meaning: With e_i = (cos θ, sin θ, 0), the product gives sin(θ + φ) for an analyzer at φ. Parallel means φ = θ, crossed φ = θ + 90°.
+        params: [th, conf]
+  where:
+    Imod: "ifelse(conf > 0.5, cos(2*th*pi/180)^2, sin(2*th*pi/180)^2)"
+  curves:
+    - id: pattern
+      label: Raman counts against wafer rotation
+      x: { id: th, label: "Wafer rotation θ (°)", min: 0, max: 180, current: th }
+      ylabel: "Raman counts"
+      y: "N0*ifelse(conf > 0.5, cos(2*th*pi/180)^2, sin(2*th*pi/180)^2)"
+      observable: cm
+      overlays:
+        - { label: Other analyzer setting, y: "N0*ifelse(conf > 0.5, sin(2*th*pi/180)^2, cos(2*th*pi/180)^2)", color: "#59636e" }
+
+views:
+  timeseries: { series: [cm], window: 30, tunit: s, ylabel: "Mean counts" }
+
+data:
+  source: >-
+    Synthetic counts from a (001) silicon wafer with parallel polarizers (400 counts at most, plus 2 counts of background, Poisson noise).
+    Replace them with your own.
+  synthetic: true
+  xvar: th
+  xlabel: "Wafer rotation θ (°)"
+  ylabel: "Raman counts"
+  fit: "N0*sin(2*th*pi/180)^2"
+  x: [0, 15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180]
+  y: [0, 91, 276, 434, 270, 111, 1, 110, 311, 389, 342, 107, 1]
+  yerr: [1.0, 9.5, 16.6, 20.8, 16.4, 10.5, 1.0, 10.5, 17.6, 19.7, 18.5, 10.3, 1.0]
+
+prompts:
+  - question: The laser is polarized along a cube edge, [100], and the analyzer is parallel. How strong is the silicon line?
+    set: { th: 0, conf: 0, N0: 400 }
+    options:
+      - At its strongest.
+      - Zero. The line is forbidden in this geometry.
+      - Half of its strongest value.
+    answer: 1
+    explain: >-
+      The z phonon couples x to y only. Light in along x comes out along y, and a parallel analyzer blocks it.
+      The dots sit at zero, apart from noise.
+  - question: You rotate the wafer by 45°, so the light runs along [110]. What happens?
+    set: { th: 45, conf: 0, N0: 400 }
+    options:
+      - The line reaches its maximum.
+      - Nothing changes. Silicon looks the same in all directions.
+      - The line vanishes.
+    answer: 0
+    explain: >-
+      Along [110], the light has equal x and y parts. Each part scatters into the other, and both pass the analyzer.
+      The signal follows sin²2θ, with maxima at 45° and 135°.
+  - question: Now cross the analyzer at θ = 0. What do you expect?
+    set: { th: 0, conf: 1, N0: 400 }
+    options:
+      - The line is at its maximum.
+      - The line is zero.
+      - Half the maximum.
+    answer: 0
+    explain: >-
+      Crossed means the analyzer passes y when the laser is along x. That is exactly what the z phonon emits.
+      Parallel and crossed patterns are shifted by 45°. Use this to check the crystal orientation before a stress measurement.
+
+checks:
+  - { name: "Parallel along [100]: forbidden", curve: pattern, at: { th: 0, conf: 0 }, expect: 0, tol: 1e-9 }
+  - { name: "Parallel along [110]: maximum", curve: pattern, at: { th: 45, conf: 0, N0: 400 }, expect: 400, tol: 1e-9 }
+  - { name: "Parallel plus crossed is constant", expr: "N0*(sin(2*th*pi/180)^2 + cos(2*th*pi/180)^2)", at: { th: 23, N0: 400 }, expect: 400, tol: 1e-9 }
+
+sonify:
+  label: Pitch follows the mean counts
+  expr: cm
+  range: [0, 500]
+  hz: [180, 720]

@@ -4,6 +4,12 @@ This project follows [Semantic Versioning](https://semver.org). Before version 1
 
 ## Unreleased
 
+- Seven Raman spectroscopy cards: isotopes and the Raman line (Si, GaAs, GaN), stress and the silicon line (hydrostatic, biaxial, uniaxial), polarization selection rules in silicon, Raman thermometry in a bulk crystal and a nanowire, phonon confinement in nanocrystals, LO phonon–plasmon coupling, and far field versus near field in TERS.
+- Curves and the data panel accept `yzero: false`, so the y axis can start near the smallest value. Raman shifts of a few cm⁻¹ on a 520 cm⁻¹ line become visible.
+- The frequency observable now interpolates each zero crossing between samples. Measured frequencies no longer depend on how often the page samples the motion.
+- Physics tests for the new cards in `tests/raman.test.mjs`. 73 tests in all.
+- `tools/data/make_synthetic_raman.py` generates the new synthetic data sets. `tools/gen/phonon_confinement_terms.py` writes the long expressions of the confinement card.
+- The JOSE paper draft is updated to the current release, with seven references checked against their DOI records. A new workflow builds its preview PDF.
 - Link previews: every page carries Open Graph and Twitter tags with its own preview image, so shared links show a picture and a summary.
 - A sitemap for search engines, and a robots file.
 - Files placed in `static/` are copied to the root of the website.

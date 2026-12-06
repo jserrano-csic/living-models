@@ -1,17 +1,23 @@
-# References the paper still needs
+# References
 
-The draft marks each missing citation with `[CITATION NEEDED: ...]`. Find each source, verify its DOI, add a BibTeX entry to `paper.bib`, and replace the marker with `[@key]`.
+Every entry in `paper.bib` was checked on 6 December 2026. Each DOI resolves to a record whose title, first author, and year match the entry. The check used OpenAlex.
 
-| Marker | What to cite |
+| Key | Supports the claim that |
 |---|---|
-| Evaluation studies of interactive science simulations | Peer-reviewed studies on learning with interactive simulations, for example the PhET project. |
-| Gillespie, exact stochastic simulation | The original paper on the stochastic simulation algorithm. |
-| Kermack and McKendrick final-size relation | The original SIR paper, or a textbook that derives the final-size relation. |
+| `wieman2008phet` | Interactive simulations can improve learning. |
+| `ainsworth2006deft` | Learning from several linked representations depends on translating between them. |
+| `crouch2004demonstrations` | Predicting before a demonstration improves what students learn from it. |
+| `wong2011color` | A palette can stay distinct for readers with color-vision deficiency. |
+| `crameri2020misuse` | Color choices in figures can mislead or exclude readers. |
+| `gillespie1977exact` | The stochastic simulation algorithm (direct method). |
+| `kermack1927contribution` | The SIR model and its final-size relation. |
 
-Optional additions:
+## Before submission
 
-- A source on predict-observe-explain teaching.
-- A source on representational competence or multiple linked representations in science learning.
-- A source on color-vision deficiency in data visualization.
+- The author reads each paper, or at least its abstract and the passage cited, and confirms that it supports the sentence.
+- Fill "Experience of use" with measured results from the pilot.
+- Fill "Acknowledgements".
+
+## Rules
 
 Do not add a reference you have not read. Do not add a DOI you have not resolved.

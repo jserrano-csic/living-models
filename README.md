@@ -63,6 +63,13 @@ Other tools help the student sense the science:
 | `phonon-chain` | Solid-state physics | `ode` with a chain renderer |
 | `qubit-bloch` | Quantum physics | `ode` with a Bloch-sphere renderer |
 | `diffusion-walk` | Physics, biology | `sampler` with a scatter |
+| `isotope-phonons` | Phonons, spectroscopy | `ode` with a chain renderer |
+| `stress-raman` | Spectroscopy, mechanics | `ode` with a chain renderer |
+| `raman-polarization` | Spectroscopy, crystal symmetry | `sampler` with a scatter |
+| `raman-thermometry` | Spectroscopy, heat transport | `sampler` with two buckets |
+| `phonon-confinement` | Nanomaterials, spectroscopy | `ode` with a chain renderer |
+| `phonon-plasmon` | Semiconductors, spectroscopy | `ode` with a chain renderer |
+| `ters-near-field` | Nanophotonics, spectroscopy | `reactions` (photon arrivals) |
 | `templates/card-template.yaml` | Radioactive decay | `reactions`, annotated for authors |
 
 ## Write your own card

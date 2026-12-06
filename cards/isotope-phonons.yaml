@@ -1,0 +1,152 @@
+schema: living-models/card@0.1
+id: isotope-phonons
+title: Isotopes and the Raman line (Si, GaAs, GaN)
+discipline: [solid-state physics, spectroscopy, phonons]
+level: undergraduate
+license: CC-BY-SA-4.0
+authors:
+  - name: Jorge Serrano Gutiérrez
+    affiliation: IMB-CNM (CSIC)
+summary: >-
+  Isotopes of an element share the same chemistry, so the bonds between atoms stay the same. Only the mass changes.
+  A heavier atom vibrates more slowly, and the Raman line moves down. Each vibration feels the mass of the atoms that move in it,
+  so a heavier nitrogen shifts one mode of GaN and leaves another almost untouched.
+
+parameters:
+  - { id: K,      label: Bond stiffness,                 symbol: K,   unit: N/m, min: 50, max: 200, default: 112.16, step: 0.01 }
+  - { id: m1,     label: Mass of atom 1,                 symbol: m_1, unit: amu, min: 10, max: 80,  default: 28.0855, step: 0.0001 }
+  - { id: m2,     label: Mass of atom 2,                 symbol: m_2, unit: amu, min: 10, max: 80,  default: 28.0855, step: 0.0001 }
+  - { id: q,      label: "Wavevector (in units of π/a)", symbol: q,   unit: π/a, min: 0,  max: 1,   default: 0,       step: 0.01 }
+  - { id: branch, label: "Branch: −1 acoustic, +1 optical", symbol: s, unit: "1", min: -1, max: 1,  default: 1,       step: 2, integer: true }
+
+mechanism:
+  type: ode
+  description: >-
+    A chain of two atoms per cell stands for the crystal. It shows one normal mode at the chosen wavevector and branch.
+    Real atoms in this chain move along it. The picture draws their motion sideways so the wave is easier to see.
+    One picosecond passes in a few seconds.
+  state:
+    - { id: u, label: "Phase (cosine)", unit: "1",    initial: "1", rate: v }
+    - { id: v, label: "Phase (rate)",   unit: "1/ps", initial: "0", rate: "-w^2*u" }
+  render:
+    kind: chain
+    count: 20
+    disp: "ifelse(n - 2*floor(n/2) == 0, _A1, _B1)*(cos(pi*q*(floor(n/2) + (n - 2*floor(n/2))/2))*u - sin(pi*q*(floor(n/2) + (n - 2*floor(n/2))/2))*v/w)"
+    class: "n - 2*floor(n/2)"
+    scale: "1"
+    transverse: true
+    classes:
+      - { label: "Atom 1 (m₁)", color: "#0072B2", size: 10 }
+      - { label: "Atom 2 (m₂)", color: "#D55E00", size: 9 }
+    caption: "Longitudinal motion drawn sideways for clarity."
+
+observables:
+  - { id: f_meas,  label: Measured frequency,  unit: 1/ps, kind: frequency, of: u, color: "#D55E00" }
+  - { id: nu_meas, label: Measured wavenumber, unit: cm⁻¹, kind: expr, expr: "f_meas/0.0299792458", color: "#D55E00" }
+
+model:
+  equation:
+    lhs: "ω(q = 0) ="
+    terms:
+      - text: "(2K/μ)^{1/2}"
+        meaning: The optical phonon at the center of the zone, the one first-order Raman scattering sees. The bonds give K. The masses enter only through the reduced mass μ.
+        params: [K]
+      - text: "μ = m₁m₂/(m₁ + m₂)"
+        meaning: The reduced mass. Swap an atom for a heavier isotope, and μ grows while K stays the same. The line moves as 1/√μ.
+        params: [m1, m2]
+      - text: "zone edge: (2K/m₁)^{1/2}, (2K/m₂)^{1/2}"
+        meaning: At q = π/a only one kind of atom moves in each branch. Each of these modes feels only its own atom's mass.
+        params: [q, branch]
+  where:
+    mu: "m1*m2/(m1 + m2)"
+    nu_center: "24.54*sqrt(2*K/mu)/(2*pi*0.0299792458)"
+    nu_edge_1: "24.54*sqrt(2*K/m1)/(2*pi*0.0299792458)"
+    nu_edge_2: "24.54*sqrt(2*K/m2)/(2*pi*0.0299792458)"
+    _sm: "1/m1 + 1/m2"
+    _wq2: "24.54^2*K*(_sm + branch*sqrt(max(0, _sm^2 - 4*sin(pi*q/2)^2/(m1*m2))))"
+    w: "sqrt(max(_wq2, 1e-6))"
+    nu_cm: "w/(2*pi*0.0299792458)"
+    _W: "w^2/24.54^2"
+    _p1: "2*K - m2*_W"
+    _p2: "2*K*cos(pi*q/2)"
+    _s2: "2*K - m1*_W"
+    _use1: "abs(_p1) + abs(_p2) >= abs(_p2) + abs(_s2)"
+    _Araw: "ifelse(_use1, _p1, _p2)"
+    _Braw: "ifelse(_use1, _p2, _s2)"
+    _A1: "_Araw/max(abs(_Araw), abs(_Braw), 1e-12)"
+    _B1: "_Braw/max(abs(_Araw), abs(_Braw), 1e-12)"
+  curves:
+    - id: center
+      label: Raman phonon against reduced mass
+      x: { id: mu, label: "Reduced mass μ (amu)", min: 5, max: 40, current: mu }
+      ylabel: "Wavenumber at q = 0 (cm⁻¹)"
+      y: "24.54*sqrt(2*K/mu)/(2*pi*0.0299792458)"
+    - id: dispersion
+      label: Dispersion of the two branches
+      x: { id: q, label: "Wavevector q (π/a)", min: 0, max: 1, current: q }
+      ylabel: "Wavenumber (cm⁻¹)"
+      y: "24.54*sqrt(max(0, K*(_sm - sqrt(max(0, _sm^2 - 4*sin(pi*q/2)^2/(m1*m2))))))/(2*pi*0.0299792458)"
+      observable: nu_meas
+      overlays:
+        - { label: Optical branch, y: "24.54*sqrt(K*(_sm + sqrt(max(0, _sm^2 - 4*sin(pi*q/2)^2/(m1*m2)))))/(2*pi*0.0299792458)", color: "#D55E00" }
+
+views:
+  timeseries: { series: [u], window: 2, tunit: ps, ylabel: "Phase of the wave" }
+
+data:
+  source: >-
+    Synthetic Raman peaks of four silicon crystals: ²⁸Si, natural Si, ²⁹Si, and ³⁰Si (K = 112.16 N/m, noise 0.3 cm⁻¹).
+    Replace them with your own.
+  synthetic: true
+  xvar: mu
+  xlabel: "Reduced mass μ (amu)"
+  ylabel: "Raman peak (cm⁻¹)"
+  yzero: false
+  fit: "24.54*sqrt(2*K/mu)/(2*pi*0.0299792458)"
+  x: [13.9884, 14.0428, 14.4882, 14.9869]
+  y: [521.22, 520.76, 512.76, 503.96]
+  yerr: [0.3, 0.3, 0.3, 0.3]
+
+prompts:
+  - question: Natural silicon shows its Raman line near 520.7 cm⁻¹. A crystal made only of ³⁰Si (m = 29.97 amu) has the same bonds. Where is its line?
+    set: { m1: 29.9738, m2: 29.9738, K: 112.16, q: 0, branch: 1 }
+    options:
+      - At the same place, 520.7 cm⁻¹.
+      - About 17 cm⁻¹ lower, near 504 cm⁻¹.
+      - About 17 cm⁻¹ higher, near 538 cm⁻¹.
+    answer: 1
+    explain: >-
+      The frequency scales as 1/√m. The mass grows by 6.7 %, so the frequency falls by about 3.2 %, to 504 cm⁻¹.
+      The bonds did not change. Only the mass did.
+  - question: "GaAs: you replace natural gallium (69.72 amu) by pure ⁷¹Ga. Arsenic stays at 74.92 amu. How far does the TO line move?"
+    set: { m1: 70.9247, m2: 74.9216, K: 76.76, q: 0, branch: 1 }
+    options:
+      - About 1 cm⁻¹ down, from 268.6 to 267.4 cm⁻¹.
+      - About 10 cm⁻¹ down.
+      - It does not move, since only one of the two atoms changed.
+    answer: 0
+    explain: >-
+      Both atoms move in the optical mode, so the line follows the reduced mass. The change in μ is small, 0.9 %, and the line drops by about 1.2 cm⁻¹.
+      A real spectrometer resolves it. A heavy atom changing by two mass units is a small effect.
+  - question: "A chain with Ga (69.72 amu) and N (14.01 amu), set at the zone edge, stands for GaN. You replace ¹⁴N by ¹⁵N. Which zone-edge mode moves?"
+    set: { m1: 69.723, m2: 15.0001, K: 133.12, q: 1, branch: 1 }
+    options:
+      - The lower mode, where gallium moves.
+      - The upper mode, where nitrogen moves. It falls by about 19 cm⁻¹.
+      - Both modes, by the same amount.
+    answer: 1
+    explain: >-
+      At the zone edge only one kind of atom moves in each mode. The upper mode involves nitrogen alone and falls from 568 to 549 cm⁻¹.
+      The lower mode involves gallium alone and does not move. In real wurtzite GaN, ¹⁵N shifts the E₂(high) line strongly and E₂(low) barely,
+      because N moves in the first and Ga in the second. Switch the branch to −1 to see the gallium mode.
+
+checks:
+  - { name: "Natural Si: optical phonon at 520.7 cm⁻¹", expr: nu_center, expect: 520.7, tol: 0.01 }
+  - { name: "The q = 0 optical phonon equals √(2K/μ)", expr: nu_cm, at: { m1: 69.723, m2: 74.9216, K: 76.76 }, expect: "24.54*sqrt(2*76.76*(69.723 + 74.9216)/(69.723*74.9216))/(2*pi*0.0299792458)", tol: 1e-9 }
+  - { name: "Zone edge: the lower branch ignores the light atom", curve: dispersion, at: { q: 1, m1: 69.723, m2: 15.0001, K: 133.12 }, expect: "24.54*sqrt(2*133.12/69.723)/(2*pi*0.0299792458)", tol: 1e-6 }
+
+sonify:
+  label: Pitch follows the phase of the wave
+  expr: u
+  range: [-1, 1]
+  hz: [220, 660]

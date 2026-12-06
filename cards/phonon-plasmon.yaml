@@ -1,0 +1,140 @@
+schema: living-models/card@0.1
+id: phonon-plasmon
+title: LO phonon–plasmon coupling in doped semiconductors
+discipline: [solid-state physics, spectroscopy, semiconductors]
+level: graduate
+license: CC-BY-SA-4.0
+authors:
+  - name: Jorge Serrano Gutiérrez
+    affiliation: IMB-CNM (CSIC)
+summary: >-
+  In a polar crystal such as GaAs, the longitudinal optical (LO) phonon carries an electric field. Free electrons from doping
+  oscillate too, as a plasmon, and they feel that field. When the two frequencies come close, the oscillations mix and repel.
+  The Raman lines move with the electron density, so a spectrum measures the doping without contacts.
+
+parameters:
+  - { id: logn, label: "Electron density, log₁₀(n / cm⁻³)", symbol: log n, unit: "1", min: 16, max: 19, default: 17.9, step: 0.05 }
+  - { id: mat,  label: "Crystal: 0 GaAs, 1 GaN",            symbol: mat,   unit: "1", min: 0,  max: 1,    default: 0,    step: 1, integer: true }
+
+mechanism:
+  type: ode
+  description: >-
+    Two oscillators stand for the ions (the LO phonon, blue) and the free electrons (the plasmon, orange). The field of each
+    pushes on the other. At the start only the ions move. Watch the energy pass back and forth when the two frequencies are close.
+    The two masses are drawn side by side and moving sideways. One picosecond passes in a few seconds.
+  state:
+    - { id: x1, label: Ion displacement,      unit: a.u.,    initial: "1", rate: v1, color: "#0072B2" }
+    - { id: v1, label: Ion velocity,          unit: a.u./ps, initial: "0", rate: "-wL^2*x1 - kap*x2" }
+    - { id: x2, label: Electron displacement, unit: a.u.,    initial: "0", rate: v2, color: "#E69F00" }
+    - { id: v2, label: Electron velocity,     unit: a.u./ps, initial: "0", rate: "-wP^2*x2 - kap*x1" }
+  render:
+    kind: chain
+    count: 2
+    disp: "ifelse(n < 0.5, x1, x2)"
+    class: "n"
+    scale: "1"
+    transverse: true
+    classes:
+      - { label: "Ions (LO phonon)", color: "#0072B2", size: 14 }
+      - { label: "Free electrons (plasmon)", color: "#E69F00", size: 11 }
+    caption: "Ions and electrons, coupled by their electric fields."
+
+observables:
+  - { id: e_ion, label: Energy share of the ions, unit: "1", kind: expr, expr: "(v1^2 + wL^2*x1^2)/max(1e-9, v1^2 + wL^2*x1^2 + v2^2 + wP^2*x2^2)", color: "#0072B2" }
+
+model:
+  equation:
+    lhs: "ω±² ="
+    terms:
+      - text: "½(ω_{LO}² + ω_p²)"
+        meaning: The average of the two uncoupled frequencies, the LO phonon and the plasma frequency.
+        params: [mat, logn]
+      - text: "± ½[(ω_{LO}² + ω_p²)² − 4ω_p²ω_{TO}²]^{1/2}"
+        meaning: The repulsion. The coupling grows with the LO–TO splitting, a measure of how polar the crystal is. The two modes never cross.
+        params: [mat, logn]
+      - text: "ω_p² = n e²/(ε₀ ε_{∞} m*)"
+        meaning: The plasma frequency rises as the square root of the electron density n. A light effective mass m* raises it further.
+        params: [logn, mat]
+  where:
+    nuTO: "ifelse(mat > 0.5, 533, 268.6)"
+    nuLO: "ifelse(mat > 0.5, 734, 292)"
+    einf: "ifelse(mat > 0.5, 5.35, 10.9)"
+    mstar: "ifelse(mat > 0.5, 0.2, 0.067)"
+    nu_p: "2.9949595e-7*sqrt(10^logn/(einf*mstar))"
+    _s: "nuLO^2 + nu_p^2"
+    nu_plus: "sqrt((_s + sqrt(_s^2 - 4*nu_p^2*nuTO^2))/2)"
+    nu_minus: "sqrt((_s - sqrt(_s^2 - 4*nu_p^2*nuTO^2))/2)"
+    wL: "2*pi*0.0299792458*nuLO"
+    wP: "2*pi*0.0299792458*nu_p"
+    kap: "wP*2*pi*0.0299792458*sqrt(nuLO^2 - nuTO^2)"
+  curves:
+    - id: modes
+      label: Coupled modes against electron density
+      x: { id: logn, label: "log₁₀ (n / cm⁻³)", min: 16, max: 19, current: logn }
+      ylabel: "Wavenumber (cm⁻¹)"
+      y: "sqrt((nuLO^2 + (2.9949595e-7)^2*10^logn/(einf*mstar) + sqrt((nuLO^2 + (2.9949595e-7)^2*10^logn/(einf*mstar))^2 - 4*(2.9949595e-7)^2*10^logn/(einf*mstar)*nuTO^2))/2)"
+      overlays:
+        - { label: "Lower mode L₋", y: "sqrt((nuLO^2 + (2.9949595e-7)^2*10^logn/(einf*mstar) - sqrt((nuLO^2 + (2.9949595e-7)^2*10^logn/(einf*mstar))^2 - 4*(2.9949595e-7)^2*10^logn/(einf*mstar)*nuTO^2))/2)", color: "#0072B2" }
+        - { label: "Uncoupled plasmon", y: "2.9949595e-7*sqrt(10^logn/(einf*mstar))", color: "#E69F00" }
+        - { label: "LO phonon", y: "nuLO", color: "#59636e" }
+        - { label: "TO phonon", y: "nuTO", color: "#CC79A7" }
+
+views:
+  timeseries: { series: [x1, x2], window: 3, tunit: ps, ylabel: "Displacement (a.u.)" }
+
+data:
+  source: >-
+    Synthetic positions of the upper coupled mode L₊ in n-type GaAs (noise 3 cm⁻¹). Replace them with your own.
+    Model constants (GaAs): ω_{TO} = 268.6, ω_{LO} = 292 cm⁻¹, ε_{∞} = 10.9, m* = 0.067 m₀. GaN: ω_{TO} = 533, ω_{LO} = 734 cm⁻¹ (A₁),
+    ε_{∞} = 5.35, m* = 0.2 m₀. The model leaves out damping and the non-parabolic conduction band, which matter above about 10¹⁸ cm⁻³.
+  synthetic: true
+  xvar: logn
+  xlabel: "log₁₀ (n / cm⁻³)"
+  ylabel: "L₊ position (cm⁻¹)"
+  fit: "sqrt((nuLO^2 + (2.9949595e-7)^2*10^logn/(einf*mstar) + sqrt((nuLO^2 + (2.9949595e-7)^2*10^logn/(einf*mstar))^2 - 4*(2.9949595e-7)^2*10^logn/(einf*mstar)*nuTO^2))/2)"
+  x: [16.5, 17.0, 17.3, 17.6, 17.9, 18.2, 18.5, 18.8]
+  y: [295.9, 288.9, 298.2, 311.3, 354.3, 464.9, 634.4, 885.8]
+  yerr: [3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0]
+
+prompts:
+  - question: Lightly doped GaAs (10¹⁶ cm⁻³). Where are the two coupled modes?
+    set: { logn: 16, mat: 0 }
+    options:
+      - One sits at the LO phonon (292 cm⁻¹). The other is a weak plasmon near 35 cm⁻¹.
+      - Both sit at the LO phonon.
+      - Both sit between TO and LO.
+    answer: 0
+    explain: >-
+      The plasma frequency is far below the phonon, so the two barely mix. The upper mode is almost a pure LO phonon.
+      In the mechanism, the ions keep almost all the energy.
+  - question: Raise the density to about 10¹⁸ cm⁻³ (log n = 18). What happens to the upper mode?
+    set: { logn: 18, mat: 0 }
+    options:
+      - It stays at 292 cm⁻¹.
+      - It rises to about 385 cm⁻¹, and the lower mode sits near 244 cm⁻¹.
+      - It falls below the TO phonon.
+    answer: 1
+    explain: >-
+      The plasma frequency, 350 cm⁻¹, now lies close to the phonon. The modes mix and push apart. Watch the energy swing between
+      ions and electrons. At still higher density the lower mode approaches the TO frequency, where the electrons screen the field of the LO phonon.
+  - question: A GaN layer shows its upper mode at 763 cm⁻¹, above the 734 cm⁻¹ LO line. Roughly what electron density does it have?
+    set: { mat: 1, logn: 18 }
+    options:
+      - About 10¹⁶ cm⁻³.
+      - About 10¹⁸ cm⁻³.
+      - About 10²⁰ cm⁻³.
+    answer: 1
+    explain: >-
+      With m* = 0.2 m₀ and ε_{∞} = 5.35, a density of 10¹⁸ cm⁻³ gives a plasma frequency of 290 cm⁻¹ and an upper mode at 763 cm⁻¹.
+      Read on the curve where it crosses 763 cm⁻¹. That is how Raman maps of doping are made without contacts.
+
+checks:
+  - { name: "Without electrons, the upper mode is the LO phonon", curve: modes, at: { logn: 10 }, expect: 292, tol: 1e-6 }
+  - { name: "The product of the modes is ω_p ω_TO", expr: "nu_plus*nu_minus - nu_p*nuTO", at: { logn: 18.3 }, expect: 0, tol: 1e-6 }
+  - { name: "GaAs at 10¹⁸ cm⁻³: plasma frequency about 350 cm⁻¹", expr: nu_p, at: { logn: 18 }, expect: 350.5, tol: 0.2 }
+
+sonify:
+  label: Pitch follows the ion motion
+  expr: x1
+  range: [-1, 1]
+  hz: [220, 660]

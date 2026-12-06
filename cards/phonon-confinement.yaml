@@ -1,0 +1,197 @@
+schema: living-models/card@0.1
+id: phonon-confinement
+title: Phonon confinement in nanocrystals
+discipline: [solid-state physics, spectroscopy, nanomaterials]
+level: graduate
+license: CC-BY-SA-4.0
+authors:
+  - name: Jorge Serrano Gutiérrez
+    affiliation: IMB-CNM (CSIC)
+summary: >-
+  In a large crystal, light can create only phonons with almost zero wavevector, so the Raman line is sharp.
+  In a crystal a few nanometres wide, a phonon fits only as a short wave packet. A short packet mixes many wavevectors,
+  and in silicon those phonons vibrate more slowly. The line shifts down and grows a tail on its low side.
+  Heating also shifts the line down, but it broadens it on both sides.
+
+# The long expressions below come from tools/gen/phonon_confinement_terms.py. Regenerate them there.
+parameters:
+  - { id: L,   label: Nanocrystal diameter,  symbol: L,  unit: nm,   min: 2,   max: 20, default: 5,   step: 0.1 }
+  - { id: Gam, label: Bulk linewidth (FWHM), symbol: Γ₀, unit: cm⁻¹, min: 2,   max: 6,  default: 3,   step: 0.1 }
+
+mechanism:
+  type: ode
+  description: >-
+    The chain stands for a row of silicon atoms 11 nm long. Only the atoms inside the nanocrystal vibrate, in the optical mode.
+    The vibration runs at the mean frequency of the confined line. The motion is drawn sideways. One picosecond passes in a few seconds.
+  state:
+    - { id: u, label: "Optical displacement", unit: a.u.,    initial: "1", rate: v }
+    - { id: v, label: "Optical velocity",     unit: a.u./ps, initial: "0", rate: "-wm^2*u" }
+  render:
+    kind: chain
+    count: 40
+    disp: "(1 - 2*(n - 2*floor(n/2)))*exp(-(abs(n - 19.5)*0.2716/(L/2))^6)*u"
+    class: "n - 2*floor(n/2)"
+    scale: "1"
+    transverse: true
+    classes:
+      - { label: "Si, sublattice A", color: "#0072B2", size: 7 }
+      - { label: "Si, sublattice B", color: "#56B4E9", size: 6 }
+    caption: "Atoms outside the nanocrystal stay at rest."
+
+observables:
+  - { id: f_meas,  label: Measured frequency,  unit: 1/ps, kind: frequency, of: u, color: "#D55E00" }
+  - { id: nu_meas, label: Measured wavenumber (line center of mass), unit: cm⁻¹, kind: expr, expr: "f_meas/0.0299792458", color: "#D55E00" }
+
+model:
+  equation:
+    lhs: "I(ω) ∝"
+    terms:
+      - text: "∫ exp(−q²L²/4)"
+        meaning: The wave packet. A crystal of size L lets in wavevectors up to about 2/L (q in units of 2π/a, L in units of a = 0.543 nm). Small crystals let in more of them.
+        params: [L]
+      - text: "· 4πq² dq"
+        meaning: Wavevectors in all three directions. Larger q means more states, which strengthens the tail.
+        params: []
+      - text: "/ [(ω − ω(q))² + (Γ₀/2)²]"
+        meaning: Each wavevector adds a Lorentzian line at its own frequency. In silicon ω(q) falls away from q = 0, from 521 cm⁻¹ toward 414 cm⁻¹ at the zone edge.
+        params: [Gam]
+  where:
+    La: "L/0.5431"
+    g: "Gam/2"
+    _c0: "1.31961e-06*exp(-2.44141e-08*La^2)"
+    _c1: "6.59805e-06*exp(-6.10352e-07*La^2)"
+    _c2: "1.7155e-05*exp(-4.12598e-06*La^2)"
+    _c3: "3.29906e-05*exp(-1.52588e-05*La^2)"
+    _c4: "5.41057e-05*exp(-4.104e-05*La^2)"
+    _c5: "8.05017e-05*exp(-9.08447e-05*La^2)"
+    _c6: "0.000112182*exp(-0.000176392*La^2)"
+    _c7: "0.000149151*exp(-0.000311743*La^2)"
+    _c8: "0.000191417*exp(-0.000513306*La^2)"
+    _c9: "0.000238991*exp(-0.000799829*La^2)"
+    _c10: "0.000291892*exp(-0.00119241*La^2)"
+    _c11: "0.000350142*exp(-0.00171448*La^2)"
+    _c12: "0.000413771*exp(-0.00239182*La^2)"
+    _c13: "0.00048282*exp(-0.00325256*La^2)"
+    _c14: "0.00055734*exp(-0.00432717*La^2)"
+    _c15: "0.000637396*exp(-0.00564846*La^2)"
+    _c16: "0.000723066*exp(-0.00725159*La^2)"
+    _c17: "0.000814449*exp(-0.00917405*La^2)"
+    _c18: "0.000911662*exp(-0.0114557*La^2)"
+    _c19: "0.00101485*exp(-0.0141387*La^2)"
+    _c20: "0.00112417*exp(-0.0172676*La^2)"
+    _c21: "0.00123984*exp(-0.0208893*La^2)"
+    _c22: "0.00136209*exp(-0.025053*La^2)"
+    _c23: "0.0014912*exp(-0.0298102*La^2)"
+    _c24: "0.00162749*exp(-0.0352149*La^2)"
+    _c25: "0.00177136*exp(-0.0413233*La^2)"
+    _c26: "0.00192325*exp(-0.048194*La^2)"
+    _c27: "0.00208369*exp(-0.0558879*La^2)"
+    _c28: "0.00225329*exp(-0.0644684*La^2)"
+    _c29: "0.0024328*exp(-0.074001*La^2)"
+    _c30: "0.00262306*exp(-0.0845537*La^2)"
+    _c31: "0.00282508*exp(-0.0961969*La^2)"
+    _c32: "0.00304006*exp(-0.109003*La^2)"
+    _c33: "0.00326944*exp(-0.123047*La^2)"
+    _c34: "0.00351493*exp(-0.138407*La^2)"
+    _c35: "0.0037786*exp(-0.155162*La^2)"
+    _c36: "0.00406298*exp(-0.173394*La^2)"
+    _c37: "0.00437117*exp(-0.193188*La^2)"
+    _c38: "0.00470701*exp(-0.21463*La^2)"
+    _c39: "0.00507534*exp(-0.237809*La^2)"
+    _area: "_c0*4.62525e-05 + _c1*0.000693787 + _c2*0.0030064 + _c3*0.00809408 + _c4*0.0170666 + _c5*0.0310333 + _c6*0.0511022 + _c7*0.0783796 + _c8*0.113969 + _c9*0.158968 + _c10*0.214468 + _c11*0.28155 + _c12*0.361284 + _c13*0.45472 + _c14*0.562888 + _c15*0.686788 + _c16*0.827387 + _c17*0.98561 + _c18*1.16233 + _c19*1.35835 + _c20*1.57443 + _c21*1.8112 + _c22*2.06921 + _c23*2.34891 + _c24*2.65059 + _c25*2.97439 + _c26*3.32027 + _c27*3.68798 + _c28*4.07703 + _c29*4.48666 + _c30*4.91581 + _c31*5.36304 + _c32*5.82653 + _c33*6.30397 + _c34*6.79252 + _c35*7.28875 + _c36*7.78848 + _c37*8.28674 + _c38*8.77759 + _c39*9.25399"
+    nu_mean: "(_c0*0.0240957 + _c1*0.361435 + _c2*1.56621 + _c3*4.21664 + _c4*8.89069 + _c5*16.1657 + _c6*26.6179 + _c7*40.8209 + _c8*59.3451 + _c9*82.755 + _c10*111.607 + _c11*146.446 + _c12*187.803 + _c13*236.188 + _c14*292.085 + _c15*355.948 + _c16*428.192 + _c17*509.182 + _c18*599.23 + _c19*698.578 + _c20*807.391 + _c21*925.744 + _c22*1053.61 + _c23*1190.84 + _c24*1337.16 + _c25*1492.14 + _c26*1655.2 + _c27*1825.59 + _c28*2002.34 + _c29*2184.31 + _c30*2370.13 + _c31*2558.2 + _c32*2746.68 + _c33*2933.52 + _c34*3116.39 + _c35*3292.74 + _c36*3459.78 + _c37*3614.51 + _c38*3753.71 + _c39*3874.02)/_area"
+    wm: "2*pi*0.0299792458*nu_mean"
+  curves:
+    - id: spectrum
+      label: Raman line of the nanocrystal
+      x: { id: nu, label: "Raman shift (cm⁻¹)", min: 460, max: 530, current: nu_mean }
+      ylabel: "Intensity (bulk peak = 1)"
+      y: "g*(_c0*(atan((nu - 520.961)/g) - atan((nu - 520.961)/g)) + _c1*(atan((nu - 520.96)/g) - atan((nu - 520.961)/g)) + _c2*(atan((nu - 520.957)/g) - atan((nu - 520.96)/g)) + _c3*(atan((nu - 520.949)/g) - atan((nu - 520.957)/g)) + _c4*(atan((nu - 520.932)/g) - atan((nu - 520.949)/g)) + _c5*(atan((nu - 520.901)/g) - atan((nu - 520.932)/g)) + _c6*(atan((nu - 520.85)/g) - atan((nu - 520.901)/g)) + _c7*(atan((nu - 520.771)/g) - atan((nu - 520.85)/g)) + _c8*(atan((nu - 520.657)/g) - atan((nu - 520.771)/g)) + _c9*(atan((nu - 520.498)/g) - atan((nu - 520.657)/g)) + _c10*(atan((nu - 520.284)/g) - atan((nu - 520.498)/g)) + _c11*(atan((nu - 520.002)/g) - atan((nu - 520.284)/g)) + _c12*(atan((nu - 519.641)/g) - atan((nu - 520.002)/g)) + _c13*(atan((nu - 519.186)/g) - atan((nu - 519.641)/g)) + _c14*(atan((nu - 518.623)/g) - atan((nu - 519.186)/g)) + _c15*(atan((nu - 517.937)/g) - atan((nu - 518.623)/g)) + _c16*(atan((nu - 517.109)/g) - atan((nu - 517.937)/g)) + _c17*(atan((nu - 516.124)/g) - atan((nu - 517.109)/g)) + _c18*(atan((nu - 514.961)/g) - atan((nu - 516.124)/g)) + _c19*(atan((nu - 513.603)/g) - atan((nu - 514.961)/g)) + _c20*(atan((nu - 512.028)/g) - atan((nu - 513.603)/g)) + _c21*(atan((nu - 510.217)/g) - atan((nu - 512.028)/g)) + _c22*(atan((nu - 508.148)/g) - atan((nu - 510.217)/g)) + _c23*(atan((nu - 505.799)/g) - atan((nu - 508.148)/g)) + _c24*(atan((nu - 503.149)/g) - atan((nu - 505.799)/g)) + _c25*(atan((nu - 500.174)/g) - atan((nu - 503.149)/g)) + _c26*(atan((nu - 496.854)/g) - atan((nu - 500.174)/g)) + _c27*(atan((nu - 493.166)/g) - atan((nu - 496.854)/g)) + _c28*(atan((nu - 489.089)/g) - atan((nu - 493.166)/g)) + _c29*(atan((nu - 484.602)/g) - atan((nu - 489.089)/g)) + _c30*(atan((nu - 479.686)/g) - atan((nu - 484.602)/g)) + _c31*(atan((nu - 474.323)/g) - atan((nu - 479.686)/g)) + _c32*(atan((nu - 468.497)/g) - atan((nu - 474.323)/g)) + _c33*(atan((nu - 462.193)/g) - atan((nu - 468.497)/g)) + _c34*(atan((nu - 455.4)/g) - atan((nu - 462.193)/g)) + _c35*(atan((nu - 448.112)/g) - atan((nu - 455.4)/g)) + _c36*(atan((nu - 440.323)/g) - atan((nu - 448.112)/g)) + _c37*(atan((nu - 432.036)/g) - atan((nu - 440.323)/g)) + _c38*(atan((nu - 423.259)/g) - atan((nu - 432.036)/g)) + _c39*(atan((nu - 414.005)/g) - atan((nu - 423.259)/g)))/_area"
+      overlays:
+        - { label: "Bulk silicon", y: "g^2/((nu - 520.96)^2 + g^2)", color: "#59636e" }
+    - id: peak
+      label: Line position against crystal size
+      x: { id: L, label: "Nanocrystal diameter L (nm)", min: 2, max: 20, current: L }
+      ylabel: "Raman shift (cm⁻¹)"
+      implicit:
+        var: z
+        f: "1.31961e-06*exp(-2.44141e-08*(L/0.5431)^2)*(1/(1 + ((z - 520.961)/g)^2) - 1/(1 + ((z - 520.961)/g)^2)) + 6.59805e-06*exp(-6.10352e-07*(L/0.5431)^2)*(1/(1 + ((z - 520.96)/g)^2) - 1/(1 + ((z - 520.961)/g)^2)) + 1.7155e-05*exp(-4.12598e-06*(L/0.5431)^2)*(1/(1 + ((z - 520.957)/g)^2) - 1/(1 + ((z - 520.96)/g)^2)) + 3.29906e-05*exp(-1.52588e-05*(L/0.5431)^2)*(1/(1 + ((z - 520.949)/g)^2) - 1/(1 + ((z - 520.957)/g)^2)) + 5.41057e-05*exp(-4.104e-05*(L/0.5431)^2)*(1/(1 + ((z - 520.932)/g)^2) - 1/(1 + ((z - 520.949)/g)^2)) + 8.05017e-05*exp(-9.08447e-05*(L/0.5431)^2)*(1/(1 + ((z - 520.901)/g)^2) - 1/(1 + ((z - 520.932)/g)^2)) + 0.000112182*exp(-0.000176392*(L/0.5431)^2)*(1/(1 + ((z - 520.85)/g)^2) - 1/(1 + ((z - 520.901)/g)^2)) + 0.000149151*exp(-0.000311743*(L/0.5431)^2)*(1/(1 + ((z - 520.771)/g)^2) - 1/(1 + ((z - 520.85)/g)^2)) + 0.000191417*exp(-0.000513306*(L/0.5431)^2)*(1/(1 + ((z - 520.657)/g)^2) - 1/(1 + ((z - 520.771)/g)^2)) + 0.000238991*exp(-0.000799829*(L/0.5431)^2)*(1/(1 + ((z - 520.498)/g)^2) - 1/(1 + ((z - 520.657)/g)^2)) + 0.000291892*exp(-0.00119241*(L/0.5431)^2)*(1/(1 + ((z - 520.284)/g)^2) - 1/(1 + ((z - 520.498)/g)^2)) + 0.000350142*exp(-0.00171448*(L/0.5431)^2)*(1/(1 + ((z - 520.002)/g)^2) - 1/(1 + ((z - 520.284)/g)^2)) + 0.000413771*exp(-0.00239182*(L/0.5431)^2)*(1/(1 + ((z - 519.641)/g)^2) - 1/(1 + ((z - 520.002)/g)^2)) + 0.00048282*exp(-0.00325256*(L/0.5431)^2)*(1/(1 + ((z - 519.186)/g)^2) - 1/(1 + ((z - 519.641)/g)^2)) + 0.00055734*exp(-0.00432717*(L/0.5431)^2)*(1/(1 + ((z - 518.623)/g)^2) - 1/(1 + ((z - 519.186)/g)^2)) + 0.000637396*exp(-0.00564846*(L/0.5431)^2)*(1/(1 + ((z - 517.937)/g)^2) - 1/(1 + ((z - 518.623)/g)^2)) + 0.000723066*exp(-0.00725159*(L/0.5431)^2)*(1/(1 + ((z - 517.109)/g)^2) - 1/(1 + ((z - 517.937)/g)^2)) + 0.000814449*exp(-0.00917405*(L/0.5431)^2)*(1/(1 + ((z - 516.124)/g)^2) - 1/(1 + ((z - 517.109)/g)^2)) + 0.000911662*exp(-0.0114557*(L/0.5431)^2)*(1/(1 + ((z - 514.961)/g)^2) - 1/(1 + ((z - 516.124)/g)^2)) + 0.00101485*exp(-0.0141387*(L/0.5431)^2)*(1/(1 + ((z - 513.603)/g)^2) - 1/(1 + ((z - 514.961)/g)^2)) + 0.00112417*exp(-0.0172676*(L/0.5431)^2)*(1/(1 + ((z - 512.028)/g)^2) - 1/(1 + ((z - 513.603)/g)^2)) + 0.00123984*exp(-0.0208893*(L/0.5431)^2)*(1/(1 + ((z - 510.217)/g)^2) - 1/(1 + ((z - 512.028)/g)^2)) + 0.00136209*exp(-0.025053*(L/0.5431)^2)*(1/(1 + ((z - 508.148)/g)^2) - 1/(1 + ((z - 510.217)/g)^2)) + 0.0014912*exp(-0.0298102*(L/0.5431)^2)*(1/(1 + ((z - 505.799)/g)^2) - 1/(1 + ((z - 508.148)/g)^2)) + 0.00162749*exp(-0.0352149*(L/0.5431)^2)*(1/(1 + ((z - 503.149)/g)^2) - 1/(1 + ((z - 505.799)/g)^2)) + 0.00177136*exp(-0.0413233*(L/0.5431)^2)*(1/(1 + ((z - 500.174)/g)^2) - 1/(1 + ((z - 503.149)/g)^2)) + 0.00192325*exp(-0.048194*(L/0.5431)^2)*(1/(1 + ((z - 496.854)/g)^2) - 1/(1 + ((z - 500.174)/g)^2)) + 0.00208369*exp(-0.0558879*(L/0.5431)^2)*(1/(1 + ((z - 493.166)/g)^2) - 1/(1 + ((z - 496.854)/g)^2)) + 0.00225329*exp(-0.0644684*(L/0.5431)^2)*(1/(1 + ((z - 489.089)/g)^2) - 1/(1 + ((z - 493.166)/g)^2)) + 0.0024328*exp(-0.074001*(L/0.5431)^2)*(1/(1 + ((z - 484.602)/g)^2) - 1/(1 + ((z - 489.089)/g)^2)) + 0.00262306*exp(-0.0845537*(L/0.5431)^2)*(1/(1 + ((z - 479.686)/g)^2) - 1/(1 + ((z - 484.602)/g)^2)) + 0.00282508*exp(-0.0961969*(L/0.5431)^2)*(1/(1 + ((z - 474.323)/g)^2) - 1/(1 + ((z - 479.686)/g)^2)) + 0.00304006*exp(-0.109003*(L/0.5431)^2)*(1/(1 + ((z - 468.497)/g)^2) - 1/(1 + ((z - 474.323)/g)^2)) + 0.00326944*exp(-0.123047*(L/0.5431)^2)*(1/(1 + ((z - 462.193)/g)^2) - 1/(1 + ((z - 468.497)/g)^2)) + 0.00351493*exp(-0.138407*(L/0.5431)^2)*(1/(1 + ((z - 455.4)/g)^2) - 1/(1 + ((z - 462.193)/g)^2)) + 0.0037786*exp(-0.155162*(L/0.5431)^2)*(1/(1 + ((z - 448.112)/g)^2) - 1/(1 + ((z - 455.4)/g)^2)) + 0.00406298*exp(-0.173394*(L/0.5431)^2)*(1/(1 + ((z - 440.323)/g)^2) - 1/(1 + ((z - 448.112)/g)^2)) + 0.00437117*exp(-0.193188*(L/0.5431)^2)*(1/(1 + ((z - 432.036)/g)^2) - 1/(1 + ((z - 440.323)/g)^2)) + 0.00470701*exp(-0.21463*(L/0.5431)^2)*(1/(1 + ((z - 423.259)/g)^2) - 1/(1 + ((z - 432.036)/g)^2)) + 0.00507534*exp(-0.237809*(L/0.5431)^2)*(1/(1 + ((z - 414.005)/g)^2) - 1/(1 + ((z - 423.259)/g)^2))"
+        bracket: [430, 523]
+        fallback: 520.96
+      observable: nu_meas
+      yzero: false
+      overlays:
+        - { label: "Center of mass of the line", y: "(1.31961e-06*exp(-2.44141e-08*(L/0.5431)^2)*0.0240957 + 6.59805e-06*exp(-6.10352e-07*(L/0.5431)^2)*0.361435 + 1.7155e-05*exp(-4.12598e-06*(L/0.5431)^2)*1.56621 + 3.29906e-05*exp(-1.52588e-05*(L/0.5431)^2)*4.21664 + 5.41057e-05*exp(-4.104e-05*(L/0.5431)^2)*8.89069 + 8.05017e-05*exp(-9.08447e-05*(L/0.5431)^2)*16.1657 + 0.000112182*exp(-0.000176392*(L/0.5431)^2)*26.6179 + 0.000149151*exp(-0.000311743*(L/0.5431)^2)*40.8209 + 0.000191417*exp(-0.000513306*(L/0.5431)^2)*59.3451 + 0.000238991*exp(-0.000799829*(L/0.5431)^2)*82.755 + 0.000291892*exp(-0.00119241*(L/0.5431)^2)*111.607 + 0.000350142*exp(-0.00171448*(L/0.5431)^2)*146.446 + 0.000413771*exp(-0.00239182*(L/0.5431)^2)*187.803 + 0.00048282*exp(-0.00325256*(L/0.5431)^2)*236.188 + 0.00055734*exp(-0.00432717*(L/0.5431)^2)*292.085 + 0.000637396*exp(-0.00564846*(L/0.5431)^2)*355.948 + 0.000723066*exp(-0.00725159*(L/0.5431)^2)*428.192 + 0.000814449*exp(-0.00917405*(L/0.5431)^2)*509.182 + 0.000911662*exp(-0.0114557*(L/0.5431)^2)*599.23 + 0.00101485*exp(-0.0141387*(L/0.5431)^2)*698.578 + 0.00112417*exp(-0.0172676*(L/0.5431)^2)*807.391 + 0.00123984*exp(-0.0208893*(L/0.5431)^2)*925.744 + 0.00136209*exp(-0.025053*(L/0.5431)^2)*1053.61 + 0.0014912*exp(-0.0298102*(L/0.5431)^2)*1190.84 + 0.00162749*exp(-0.0352149*(L/0.5431)^2)*1337.16 + 0.00177136*exp(-0.0413233*(L/0.5431)^2)*1492.14 + 0.00192325*exp(-0.048194*(L/0.5431)^2)*1655.2 + 0.00208369*exp(-0.0558879*(L/0.5431)^2)*1825.59 + 0.00225329*exp(-0.0644684*(L/0.5431)^2)*2002.34 + 0.0024328*exp(-0.074001*(L/0.5431)^2)*2184.31 + 0.00262306*exp(-0.0845537*(L/0.5431)^2)*2370.13 + 0.00282508*exp(-0.0961969*(L/0.5431)^2)*2558.2 + 0.00304006*exp(-0.109003*(L/0.5431)^2)*2746.68 + 0.00326944*exp(-0.123047*(L/0.5431)^2)*2933.52 + 0.00351493*exp(-0.138407*(L/0.5431)^2)*3116.39 + 0.0037786*exp(-0.155162*(L/0.5431)^2)*3292.74 + 0.00406298*exp(-0.173394*(L/0.5431)^2)*3459.78 + 0.00437117*exp(-0.193188*(L/0.5431)^2)*3614.51 + 0.00470701*exp(-0.21463*(L/0.5431)^2)*3753.71 + 0.00507534*exp(-0.237809*(L/0.5431)^2)*3874.02)/(1.31961e-06*exp(-2.44141e-08*(L/0.5431)^2)*4.62525e-05 + 6.59805e-06*exp(-6.10352e-07*(L/0.5431)^2)*0.000693787 + 1.7155e-05*exp(-4.12598e-06*(L/0.5431)^2)*0.0030064 + 3.29906e-05*exp(-1.52588e-05*(L/0.5431)^2)*0.00809408 + 5.41057e-05*exp(-4.104e-05*(L/0.5431)^2)*0.0170666 + 8.05017e-05*exp(-9.08447e-05*(L/0.5431)^2)*0.0310333 + 0.000112182*exp(-0.000176392*(L/0.5431)^2)*0.0511022 + 0.000149151*exp(-0.000311743*(L/0.5431)^2)*0.0783796 + 0.000191417*exp(-0.000513306*(L/0.5431)^2)*0.113969 + 0.000238991*exp(-0.000799829*(L/0.5431)^2)*0.158968 + 0.000291892*exp(-0.00119241*(L/0.5431)^2)*0.214468 + 0.000350142*exp(-0.00171448*(L/0.5431)^2)*0.28155 + 0.000413771*exp(-0.00239182*(L/0.5431)^2)*0.361284 + 0.00048282*exp(-0.00325256*(L/0.5431)^2)*0.45472 + 0.00055734*exp(-0.00432717*(L/0.5431)^2)*0.562888 + 0.000637396*exp(-0.00564846*(L/0.5431)^2)*0.686788 + 0.000723066*exp(-0.00725159*(L/0.5431)^2)*0.827387 + 0.000814449*exp(-0.00917405*(L/0.5431)^2)*0.98561 + 0.000911662*exp(-0.0114557*(L/0.5431)^2)*1.16233 + 0.00101485*exp(-0.0141387*(L/0.5431)^2)*1.35835 + 0.00112417*exp(-0.0172676*(L/0.5431)^2)*1.57443 + 0.00123984*exp(-0.0208893*(L/0.5431)^2)*1.8112 + 0.00136209*exp(-0.025053*(L/0.5431)^2)*2.06921 + 0.0014912*exp(-0.0298102*(L/0.5431)^2)*2.34891 + 0.00162749*exp(-0.0352149*(L/0.5431)^2)*2.65059 + 0.00177136*exp(-0.0413233*(L/0.5431)^2)*2.97439 + 0.00192325*exp(-0.048194*(L/0.5431)^2)*3.32027 + 0.00208369*exp(-0.0558879*(L/0.5431)^2)*3.68798 + 0.00225329*exp(-0.0644684*(L/0.5431)^2)*4.07703 + 0.0024328*exp(-0.074001*(L/0.5431)^2)*4.48666 + 0.00262306*exp(-0.0845537*(L/0.5431)^2)*4.91581 + 0.00282508*exp(-0.0961969*(L/0.5431)^2)*5.36304 + 0.00304006*exp(-0.109003*(L/0.5431)^2)*5.82653 + 0.00326944*exp(-0.123047*(L/0.5431)^2)*6.30397 + 0.00351493*exp(-0.138407*(L/0.5431)^2)*6.79252 + 0.0037786*exp(-0.155162*(L/0.5431)^2)*7.28875 + 0.00406298*exp(-0.173394*(L/0.5431)^2)*7.78848 + 0.00437117*exp(-0.193188*(L/0.5431)^2)*8.28674 + 0.00470701*exp(-0.21463*(L/0.5431)^2)*8.77759 + 0.00507534*exp(-0.237809*(L/0.5431)^2)*9.25399)", color: "#D55E00" }
+
+views:
+  timeseries: { series: [u], window: 1, tunit: ps, ylabel: "Optical displacement (a.u.)" }
+
+data:
+  source: >-
+    Synthetic Raman spectrum of 4 nm silicon nanocrystals (Γ₀ = 3 cm⁻¹, noise 0.008), normalized so that bulk silicon peaks at 1.
+    Find the size by moving L until the curve fits. Replace the points with your own spectrum, normalized the same way.
+    Model: Campbell–Fauchet weights with a simple analytic dispersion, ω(q)² = 1.714·10⁵ + 1.0·10⁵ cos(πq/2) cm⁻²,
+    which gives 521 cm⁻¹ at Γ and 414 cm⁻¹ at X.
+  synthetic: true
+  xvar: nu
+  xlabel: "Raman shift (cm⁻¹)"
+  ylabel: "Intensity (bulk peak = 1)"
+  fit: "g*(_c0*(atan((nu - 520.961)/g) - atan((nu - 520.961)/g)) + _c1*(atan((nu - 520.96)/g) - atan((nu - 520.961)/g)) + _c2*(atan((nu - 520.957)/g) - atan((nu - 520.96)/g)) + _c3*(atan((nu - 520.949)/g) - atan((nu - 520.957)/g)) + _c4*(atan((nu - 520.932)/g) - atan((nu - 520.949)/g)) + _c5*(atan((nu - 520.901)/g) - atan((nu - 520.932)/g)) + _c6*(atan((nu - 520.85)/g) - atan((nu - 520.901)/g)) + _c7*(atan((nu - 520.771)/g) - atan((nu - 520.85)/g)) + _c8*(atan((nu - 520.657)/g) - atan((nu - 520.771)/g)) + _c9*(atan((nu - 520.498)/g) - atan((nu - 520.657)/g)) + _c10*(atan((nu - 520.284)/g) - atan((nu - 520.498)/g)) + _c11*(atan((nu - 520.002)/g) - atan((nu - 520.284)/g)) + _c12*(atan((nu - 519.641)/g) - atan((nu - 520.002)/g)) + _c13*(atan((nu - 519.186)/g) - atan((nu - 519.641)/g)) + _c14*(atan((nu - 518.623)/g) - atan((nu - 519.186)/g)) + _c15*(atan((nu - 517.937)/g) - atan((nu - 518.623)/g)) + _c16*(atan((nu - 517.109)/g) - atan((nu - 517.937)/g)) + _c17*(atan((nu - 516.124)/g) - atan((nu - 517.109)/g)) + _c18*(atan((nu - 514.961)/g) - atan((nu - 516.124)/g)) + _c19*(atan((nu - 513.603)/g) - atan((nu - 514.961)/g)) + _c20*(atan((nu - 512.028)/g) - atan((nu - 513.603)/g)) + _c21*(atan((nu - 510.217)/g) - atan((nu - 512.028)/g)) + _c22*(atan((nu - 508.148)/g) - atan((nu - 510.217)/g)) + _c23*(atan((nu - 505.799)/g) - atan((nu - 508.148)/g)) + _c24*(atan((nu - 503.149)/g) - atan((nu - 505.799)/g)) + _c25*(atan((nu - 500.174)/g) - atan((nu - 503.149)/g)) + _c26*(atan((nu - 496.854)/g) - atan((nu - 500.174)/g)) + _c27*(atan((nu - 493.166)/g) - atan((nu - 496.854)/g)) + _c28*(atan((nu - 489.089)/g) - atan((nu - 493.166)/g)) + _c29*(atan((nu - 484.602)/g) - atan((nu - 489.089)/g)) + _c30*(atan((nu - 479.686)/g) - atan((nu - 484.602)/g)) + _c31*(atan((nu - 474.323)/g) - atan((nu - 479.686)/g)) + _c32*(atan((nu - 468.497)/g) - atan((nu - 474.323)/g)) + _c33*(atan((nu - 462.193)/g) - atan((nu - 468.497)/g)) + _c34*(atan((nu - 455.4)/g) - atan((nu - 462.193)/g)) + _c35*(atan((nu - 448.112)/g) - atan((nu - 455.4)/g)) + _c36*(atan((nu - 440.323)/g) - atan((nu - 448.112)/g)) + _c37*(atan((nu - 432.036)/g) - atan((nu - 440.323)/g)) + _c38*(atan((nu - 423.259)/g) - atan((nu - 432.036)/g)) + _c39*(atan((nu - 414.005)/g) - atan((nu - 423.259)/g)))/_area"
+  x: [470.0, 472.0, 474.0, 476.0, 478.0, 480.0, 482.0, 484.0, 486.0, 488.0, 490.0, 492.0, 494.0, 496.0, 498.0, 500.0, 502.0, 504.0, 506.0, 508.0, 510.0, 512.0, 514.0, 516.0, 518.0, 520.0, 522.0, 524.0, 526.0, 528.0]
+  y: [0.007, -0.001, 0.011, 0.007, 0.007, 0.013, 0.031, 0.019, 0.036, 0.033, 0.033, 0.039, 0.058, 0.062, 0.083, 0.088, 0.105, 0.115, 0.151, 0.162, 0.165, 0.206, 0.218, 0.226, 0.192, 0.138, 0.071, 0.045, 0.027, 0.014]
+  yerr: [0.008, 0.008, 0.008, 0.008, 0.008, 0.008, 0.008, 0.008, 0.008, 0.008, 0.008, 0.008, 0.008, 0.008, 0.008, 0.008, 0.008, 0.008, 0.008, 0.008, 0.008, 0.008, 0.008, 0.008, 0.008, 0.008, 0.008, 0.008, 0.008, 0.008]
+
+prompts:
+  - question: A silicon nanocrystal is 3 nm across. Where is its Raman peak, compared with bulk silicon at 521 cm⁻¹?
+    set: { L: 3, Gam: 3 }
+    options:
+      - At the same place, but weaker.
+      - About 9 cm⁻¹ lower, with a long tail on the low side.
+      - About 9 cm⁻¹ higher.
+    answer: 1
+    explain: >-
+      A 3 nm crystal holds the phonon as a short packet, which mixes wavevectors up to q ≈ 0.4. Those phonons are slower,
+      so the peak moves to about 512 cm⁻¹ and the line grows a tail toward 480 cm⁻¹. Its width rises from 3 to about 30 cm⁻¹.
+  - question: You grow the crystal from 5 nm to 20 nm. What happens?
+    set: { L: 20, Gam: 3 }
+    options:
+      - The line returns almost to the bulk position and shape.
+      - The shift keeps growing.
+      - Nothing changes above 2 nm.
+    answer: 0
+    explain: >-
+      The packet now spans 37 lattice constants, so it holds wavevectors only very near zero. The peak sits within 0.5 cm⁻¹ of bulk.
+      Confinement matters mainly below about 10 nm in silicon.
+  - question: A nanowire's Raman line sits 4 cm⁻¹ below bulk. Is it small, or is it hot?
+    set: { L: 5, Gam: 3 }
+    options:
+      - It must be small. Only confinement shifts the line.
+      - Either one. Look at the shape, and lower the laser power.
+      - It must be hot. Size never shifts the line.
+    answer: 1
+    explain: >-
+      A 5 nm crystal shifts the line by about 4 cm⁻¹. So would heating by about 180 K. Confinement makes the line asymmetric,
+      with a tail on the low side. Heating broadens it on both sides, and its shift disappears at low laser power.
+      The thermometry card shows how easily a thin wire heats.
+
+  - question: The data panel shows a measured spectrum. Move L until the model passes through the points. How large are the nanocrystals?
+    set: { Gam: 3 }
+    options:
+      - About 2 nm.
+      - About 4 nm.
+      - About 10 nm.
+    answer: 1
+    explain: >-
+      Near L = 4 nm the curve follows both the peak near 515 cm⁻¹ and the tail, and χ²/N falls close to 1.
+      Raman spectroscopy can size nanocrystals, but only if heating and stress are ruled out first.
+
+checks:
+  - { name: "Large crystals return to the bulk line", curve: peak, at: { L: 20 }, expect: 520.5, tol: 0.1 }
+  - { name: "A 3 nm crystal shifts the peak by about 9 cm⁻¹", curve: peak, at: { L: 3 }, expect: 511.8, tol: 0.2 }
+  - { name: "Spectrum peaks where the slope vanishes (5 nm)", curve: spectrum, at: { L: 5, nu: 517.08 }, expect: 0.3032, tol: 0.002 }
+
+sonify:
+  label: Pitch follows the vibration
+  expr: u
+  range: [-1, 1]
+  hz: [220, 660]

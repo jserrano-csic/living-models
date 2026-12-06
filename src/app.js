@@ -220,7 +220,7 @@ export function mount(root, card) {
       modelBody.append(h('div', { class: 'lm-legend' },
         ...c.overlays.map((ov, j) => h('span', { class: 'lm-key' }, h('i', { class: 'lm-sw lm-sw-dash', style: `border-top-color:${ov.color ?? OVERLAY[j % OVERLAY.length]}` }), ov.label))));
     }
-    return { c, p, yr: new StickyRange(0, 0) };
+    return { c, p, yr: c.yzero === false ? new StickyRange(Infinity, -Infinity) : new StickyRange(0, 0) };
   });
   if (curves.some((c) => c.observable)) {
     modelBody.append(h('div', { class: 'lm-legend' },
@@ -402,7 +402,7 @@ export function mount(root, card) {
       const ovs = (c.overlays ?? []).map((ov) => xs.map((x) => { try { return evaluate(ov.y, { ...scope, [c.x.id]: x }); } catch { return NaN; } }));
       // Early statistics swing wildly. Let the live point set the axis only once trials have piled up.
       const settled = !isStatistical || sim.sampleCount > 50;
-      const r = yr.include([...ys, 0, settled ? live : NaN, ...ovs.flat().filter((v) => Math.abs(v) < 1e6)]);
+      const r = yr.include([...ys, c.yzero === false ? NaN : 0, settled ? live : NaN, ...ovs.flat().filter((v) => Math.abs(v) < 1e6)]);
       p.begin([c.x.min, c.x.max], r);
       ovs.forEach((ys2, j) => p.line(xs, ys2, c.overlays[j].color ?? OVERLAY[j % OVERLAY.length], { dash: [6, 5], label: c.overlays[j].label }));
       p.line(xs, ys, '#1f2328', { label: 'model' });
@@ -435,7 +435,7 @@ export function mount(root, card) {
     fitInfo.textContent = errs
       ? `Fit quality χ²/N = ${fmt(chi)}. A value near 1 means the line passes within the error bars.`
       : `Root-mean-square misfit = ${fmt(Math.sqrt(chi))}. Smaller means a closer fit.`;
-    const yr = new StickyRange(0, 0).include([...data.y.map((y, i) => y + (errs ? errs[i] : 0)), ...data.y.map((y, i) => y - (errs ? errs[i] : 0)), ...model]);
+    const yr = (data.yzero === false ? new StickyRange(Infinity, -Infinity) : new StickyRange(0, 0)).include([...data.y.map((y, i) => y + (errs ? errs[i] : 0)), ...data.y.map((y, i) => y - (errs ? errs[i] : 0)), ...model]);
     const draw = () => {
       dataPlot.begin([lo, hi], yr);
       dataPlot.line(grid_, model, '#1f2328', { label: 'model' });

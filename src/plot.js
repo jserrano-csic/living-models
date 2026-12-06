@@ -201,7 +201,8 @@ export class Plot {
 
 /** Grow-only range that avoids jitter while data stream in. */
 export class StickyRange {
-  constructor(lo = 0, hi = 1) { this.init = [lo, hi]; this.reset(); }
+  /** Start from [lo, hi]. With lo = Infinity and hi = -Infinity the range follows the data alone, padded on both sides. */
+  constructor(lo = 0, hi = 1) { this.init = [lo, hi]; this.free = !Number.isFinite(lo); this.reset(); }
   reset() { this.lo = this.init[0]; this.hi = this.init[1]; }
   include(values) {
     for (const v of values) {
@@ -209,7 +210,8 @@ export class StickyRange {
       if (v < this.lo) this.lo = v;
       if (v > this.hi) this.hi = v;
     }
-    const pad = 0.06 * (this.hi - this.lo || 1);
-    return [this.lo < 0 ? this.lo - pad : this.lo, this.hi + pad];
+    if (!Number.isFinite(this.lo) || !Number.isFinite(this.hi)) return [0, 1];
+    const pad = 0.06 * (this.hi - this.lo || Math.abs(this.hi) * 0.01 || 1);
+    return [this.lo < 0 || this.free ? this.lo - pad : this.lo, this.hi + pad];
   }
 }

@@ -1,0 +1,154 @@
+schema: living-models/card@0.1
+id: stress-raman
+title: Stress and the silicon Raman line (hydrostatic, biaxial, uniaxial)
+discipline: [solid-state physics, spectroscopy, mechanics]
+level: undergraduate
+license: CC-BY-SA-4.0
+authors:
+  - name: Jorge Serrano Gutiérrez
+    affiliation: IMB-CNM (CSIC)
+summary: >-
+  Silicon has three optical phonons of equal frequency, one for each direction of atomic motion. Squeeze the crystal
+  and its bonds stiffen, so the phonons rise. Pull it, and they fall. Equal pressure from all sides shifts all three together.
+  Stress along one or two axes splits them, and the Raman line in a given geometry reports only some of them.
+
+parameters:
+  - { id: sig,  label: "Stress (+ tension, − compression)",              symbol: σ, unit: GPa, min: -2, max: 2, default: 1, step: 0.05 }
+  - { id: kind, label: "Type: 0 hydrostatic, 1 biaxial (x, y), 2 uniaxial (x)", symbol: type, unit: "1", min: 0, max: 2, default: 1, step: 1, integer: true }
+
+mechanism:
+  type: ode
+  description: >-
+    The chain shows silicon atoms in the optical mode that vibrates along z, normal to the wafer. Backscattering from a (001)
+    wafer sees only this mode. The motion is drawn sideways. A shift of a few cm⁻¹ is too small to see by eye, so read the
+    measured wavenumber below the panel. One picosecond passes in a few seconds.
+  state:
+    - { id: u, label: "Displacement along z", unit: a.u.,    initial: "1", rate: v }
+    - { id: v, label: "Velocity along z",     unit: a.u./ps, initial: "0", rate: "-wz^2*u" }
+  render:
+    kind: chain
+    count: 16
+    disp: "(1 - 2*(n - 2*floor(n/2)))*u"
+    class: "n - 2*floor(n/2)"
+    scale: "1"
+    transverse: true
+    classes:
+      - { label: "Si, sublattice A", color: "#0072B2", size: 9 }
+      - { label: "Si, sublattice B", color: "#56B4E9", size: 8 }
+    caption: "Optical mode along z, drawn sideways."
+
+observables:
+  - { id: f_meas,  label: Measured frequency,  unit: 1/ps, kind: frequency, of: u, color: "#D55E00" }
+  - { id: nu_meas, label: Measured wavenumber (z mode), unit: cm⁻¹, kind: expr, expr: "f_meas/0.0299792458", color: "#D55E00" }
+
+model:
+  equation:
+    lhs: "ω_z² − ω₀² ="
+    terms:
+      - text: "p ε_{zz}"
+        meaning: Strain along the direction of motion. Compression (ε < 0) stiffens the bond the atoms push against.
+        params: [sig, kind]
+      - text: "+ q (ε_{xx} + ε_{yy})"
+        meaning: Strain across the motion. It changes the angles between bonds and matters as much as p.
+        params: [sig, kind]
+      - text: "ε = S·σ"
+        meaning: "Hooke's law for a cubic crystal turns stress into strain: ε_{xx} = S₁₁σ_{xx} + S₁₂(σ_{yy} + σ_{zz}). A pull along x also shrinks y and z, because S₁₂ < 0."
+        params: [sig, kind]
+  where:
+    w0: "520.7"
+    _S11: "7.68e-3"
+    _S12: "-2.14e-3"
+    _p: "-1.43"
+    _q: "-1.89"
+    sxx: "sig"
+    syy: "sig*(kind < 1.5)"
+    szz: "sig*(kind < 0.5)"
+    exx: "_S11*sxx + _S12*(syy + szz)"
+    eyy: "_S11*syy + _S12*(sxx + szz)"
+    ezz: "_S11*szz + _S12*(sxx + syy)"
+    nu_x: "w0*sqrt(1 + _p*exx + _q*(eyy + ezz))"
+    nu_y: "w0*sqrt(1 + _p*eyy + _q*(exx + ezz))"
+    nu_z: "w0*sqrt(1 + _p*ezz + _q*(exx + eyy))"
+    wz: "2*pi*0.0299792458*nu_z"
+  curves:
+    - id: shift
+      label: The three phonons against stress
+      x: { id: s, label: "Stress σ (GPa)", min: -2, max: 2, current: sig }
+      ylabel: "Wavenumber (cm⁻¹)"
+      y: "520.7*sqrt(1 - 1.43*(7.68e-3*(s*(kind < 0.5)) - 2.14e-3*(s + (s*(kind < 1.5)))) - 1.89*(7.68e-3*(s + (s*(kind < 1.5))) - 2.14e-3*(2*(s*(kind < 0.5)) + s + (s*(kind < 1.5)))))"
+      observable: nu_meas
+      yzero: false
+      overlays:
+        - { label: "x mode (not seen from (001))", y: "520.7*sqrt(1 - 1.43*(7.68e-3*s - 2.14e-3*((s*(kind < 1.5)) + (s*(kind < 0.5)))) - 1.89*(7.68e-3*((s*(kind < 1.5)) + (s*(kind < 0.5))) - 2.14e-3*(2*s + (s*(kind < 1.5)) + (s*(kind < 0.5)))))", color: "#59636e" }
+        - { label: "y mode (not seen from (001))", y: "520.7*sqrt(1 - 1.43*(7.68e-3*(s*(kind < 1.5)) - 2.14e-3*(s + (s*(kind < 0.5)))) - 1.89*(7.68e-3*(s + (s*(kind < 0.5))) - 2.14e-3*(2*(s*(kind < 1.5)) + s + (s*(kind < 0.5)))))", color: "#CC79A7" }
+    - id: spectrum
+      label: Raman spectrum, backscattering from (001)
+      x: { id: nu, label: "Raman shift (cm⁻¹)", min: 510, max: 532, current: nu_z }
+      ylabel: "Intensity (normalized)"
+      y: "1.5^2/((nu - nu_z)^2 + 1.5^2)"
+      overlays:
+        - { label: "Unstressed silicon", y: "1.5^2/((nu - 520.7)^2 + 1.5^2)", color: "#59636e" }
+
+views:
+  timeseries: { series: [u], window: 1, tunit: ps, ylabel: "Displacement along z (a.u.)" }
+
+data:
+  source: >-
+    Synthetic Raman peaks of silicon films under biaxial stress in the (001) plane, as on a wafer bent by a deposited layer
+    (noise 0.15 cm⁻¹). Model constants: compliances S₁₁ = 7.68 and S₁₂ = −2.14 (10⁻³ GPa⁻¹), and deformation potentials
+    p = −1.43 ω₀² and q = −1.89 ω₀², values widely used in stress studies of silicon. Replace the points with your own.
+  synthetic: true
+  xvar: s
+  xlabel: "Biaxial stress σ (GPa)"
+  ylabel: "Raman peak (cm⁻¹)"
+  yzero: false
+  fit: "520.7*sqrt(1 - 1.43*(-4.28e-3*s) - 1.89*(2*(7.68e-3 - 2.14e-3)*s))"
+  x: [-1.5, -1.0, -0.5, 0.0, 0.5, 1.0, 1.5]
+  y: [526.49, 524.74, 522.69, 520.47, 518.73, 516.59, 514.56]
+  yerr: [0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15]
+
+prompts:
+  - question: You press the crystal equally from all sides with 1 GPa (hydrostatic, σ = −1 GPa). What happens to the three phonons?
+    set: { kind: 0, sig: -1 }
+    options:
+      - All three rise together, by about 4.6 cm⁻¹. The line shifts but does not split.
+      - They split into a single mode and a pair.
+      - Nothing happens. Silicon is too stiff.
+    answer: 0
+    explain: >-
+      Equal pressure keeps the cubic symmetry, so the three directions stay equivalent. The crystal shrinks, the bonds stiffen,
+      and all three phonons rise by the same amount. Look at the three curves: they lie on top of each other.
+  - question: A silicon film is pulled by 1 GPa in its plane (biaxial tension, as on a SiGe buffer). How far does the Raman line move?
+    set: { kind: 1, sig: 1 }
+    options:
+      - About 1 cm⁻¹ down.
+      - About 4 cm⁻¹ down.
+      - About 4 cm⁻¹ up.
+    answer: 1
+    explain: >-
+      Tension softens the bonds. The z mode falls by about 3.9 cm⁻¹. Hence the rule of thumb for (001) silicon:
+      biaxial stress σ (GPa) ≈ −Δω / 4 cm⁻¹. The x and y modes fall less, by 2.7 cm⁻¹, but backscattering from (001) cannot see them.
+  - question: Now pull along x only, with the same 1 GPa (uniaxial). Which statement is true?
+    set: { kind: 2, sig: 1 }
+    options:
+      - The line seen from (001) falls about half as much as under biaxial stress.
+      - All three phonons fall by the same amount.
+      - The line rises, because the crystal narrows in y and z.
+    answer: 0
+    explain: >-
+      The z mode falls by about 1.9 cm⁻¹, half the biaxial shift. The rule of thumb is σ (GPa) ≈ −Δω / 2 cm⁻¹ for uniaxial stress.
+      The x mode, along the pull, falls only 0.75 cm⁻¹, so the triplet splits into a single mode and a pair.
+      Converting a shift into stress needs a model of the stress field.
+
+checks:
+  - { name: "No stress, no shift", expr: nu_z, at: { sig: 0 }, expect: 520.7, tol: 1e-9 }
+  - { name: "Hydrostatic stress keeps the three modes together", expr: "nu_x - nu_z", at: { kind: 0, sig: -1.5 }, expect: 0, tol: 1e-9 }
+  - { name: "Biaxial rule: about −3.9 cm⁻¹ per GPa", expr: "nu_z - 520.7", at: { kind: 1, sig: 1 }, expect: -3.873, tol: 0.01 }
+  - { name: "Uniaxial rule: about −1.9 cm⁻¹ per GPa", curve: shift, at: { kind: 2, s: 1 }, expect: "520.7 - 1.933", tol: 0.01 }
+  - { name: "The curve matches the model at the slider value", curve: shift, at: { kind: 2, s: 1, sig: 1 }, expect: nu_z, tol: 1e-9 }
+
+sonify:
+  label: Pitch follows the vibration
+  expr: u
+  range: [-1, 1]
+  hz: [220, 660]

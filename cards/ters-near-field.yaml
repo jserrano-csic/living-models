@@ -1,0 +1,137 @@
+schema: living-models/card@0.1
+id: ters-near-field
+title: Far field and near field in tip-enhanced Raman (TERS)
+discipline: [nanophotonics, spectroscopy, plasmonics]
+level: graduate
+license: CC-BY-SA-4.0
+authors:
+  - name: Jorge Serrano Gutiérrez
+    affiliation: IMB-CNM (CSIC)
+summary: >-
+  A focused laser lights a spot hundreds of nanometres wide. A sharp gold tip concentrates the light into a region about
+  as wide as its apex. Raman photons from that tiny region are few, but each is boosted by the fourth power of the field enhancement.
+  The near-field signal fades within a few nanometres of the surface, which is what gives TERS its resolution.
+
+parameters:
+  - { id: d,  label: Tip–sample gap,               symbol: d,   unit: nm, min: 0.5, max: 30,  default: 1,   step: 0.5 }
+  - { id: Rt, label: Tip apex radius,              symbol: R,   unit: nm, min: 5,   max: 50,  default: 20,  step: 1 }
+  - { id: g0, label: "Field enhancement at contact, |E/E₀|", symbol: g, unit: "1", min: 1, max: 10, default: 8, step: 0.5 }
+  - { id: x0, label: Tip position across the junction, symbol: x, unit: nm, min: -400, max: 400, default: 200, step: 5 }
+
+mechanism:
+  type: reactions
+  description: >-
+    The tip sits over material B, near a sharp junction with material A at x = 0. Raman photons of material B reach the detector
+    from two places: the whole laser spot (far field, blue) and the region under the tip (near field, orange).
+    Photon rates are scaled for viewing.
+  species:
+    - { id: Pf, label: Far-field photon,  color: "#0072B2", initial: "0", fade: true }
+    - { id: Pn, label: Near-field photon, color: "#E69F00", initial: "0", fade: true }
+  reactions:
+    - { label: Far-field Raman photon,  reactants: [], products: [Pf], rate: rate_ff, flash: false }
+    - { label: Near-field Raman photon, reactants: [], products: [Pn], rate: rate_nf, flash: false }
+  max_agents: 300
+
+observables:
+  - { id: r_ff,  label: Far-field photons,  unit: per ms, kind: rate, of: Pf, window: 2, color: "#0072B2" }
+  - { id: r_nf,  label: Near-field photons, unit: per ms, kind: rate, of: Pn, window: 2, color: "#E69F00" }
+  - { id: r_tot, label: Total signal of material B, unit: per ms, kind: expr, expr: "r_ff + r_nf", color: "#D55E00" }
+
+model:
+  equation:
+    lhs: "I_{NF} / I_{FF} ="
+    terms:
+      - text: "g⁴"
+        meaning: Raman scattering depends on the field twice, once on the way in and once on the way out. A field boost of 8 gives a signal boost of 4096.
+        params: [g0]
+      - text: "· (R/w)²"
+        meaning: The area ratio. The near field covers a region of radius about R. The far field covers the laser spot, radius w = 300 nm. A 20 nm tip covers 0.4 % of it.
+        params: [Rt]
+      - text: "· (R/(R + d))¹⁰"
+        meaning: The decay with the gap. The field near the apex falls as the third power of distance. The fourth power of that, spread over a growing area, gives the tenth power.
+        params: [d, Rt]
+  where:
+    w: "300"
+    phi: "5"
+    contrast: "g0^4*(Rt/w)^2*(Rt/(Rt + d))^10"
+    f_ff: "0.5*(1 + erf(sqrt(2)*x0/w))"
+    f_nf: "0.5*(1 + erf(sqrt(2)*x0/(Rt + d)))"
+    rate_ff: "phi*f_ff"
+    rate_nf: "phi*contrast*f_nf"
+    res_nm: "Rt + d"
+  curves:
+    - id: approach
+      label: Approach curve, signal against gap
+      x: { id: d, label: "Tip–sample gap d (nm)", min: 0, max: 30, current: d }
+      ylabel: "Photons per ms"
+      y: "phi*f_ff + phi*g0^4*(Rt/w)^2*(Rt/(Rt + d))^10*0.5*(1 + erf(sqrt(2)*x0/(Rt + d)))"
+      observable: r_tot
+      overlays:
+        - { label: Far field alone, y: "phi*f_ff", color: "#0072B2" }
+    - id: scan
+      label: Line scan across the junction
+      x: { id: x0, label: "Tip position x (nm)", min: -400, max: 400, current: x0 }
+      ylabel: "Photons per ms (material B)"
+      y: "phi*0.5*(1 + erf(sqrt(2)*x0/w)) + phi*contrast*0.5*(1 + erf(sqrt(2)*x0/(Rt + d)))"
+      observable: r_tot
+      overlays:
+        - { label: Far field alone (tip retracted), y: "phi*0.5*(1 + erf(sqrt(2)*x0/w))", color: "#0072B2" }
+
+views:
+  timeseries: { series: [r_ff, r_nf], window: 6, tunit: ms, ylabel: "Photons per ms" }
+
+data:
+  source: >-
+    Synthetic approach curve over material B, 200 nm from the junction (R = 25 nm, g = 8, laser spot radius 300 nm, 40 ms per point, Poisson noise).
+    Replace it with your own. The model is a simple dipole picture. It leaves out the gap plasmon over a metal substrate and quenching below about 1 nm.
+  synthetic: true
+  xvar: d
+  xlabel: "Tip–sample gap d (nm)"
+  ylabel: "Photons per ms"
+  fit: "phi*f_ff + phi*g0^4*(Rt/w)^2*(Rt/(Rt + d))^10*f_nf"
+  x: [0.5, 1.0, 2.0, 3.0, 5.0, 7.0, 10.0, 15.0, 20.0, 30.0]
+  y: [118.85, 100.22, 70.68, 51.58, 27.92, 16.48, 9.82, 6.28, 5.25, 4.8]
+  yerr: [1.72, 1.58, 1.33, 1.14, 0.84, 0.64, 0.5, 0.4, 0.36, 0.35]
+
+prompts:
+  - question: The tip touches the sample (gap 1 nm, R = 20 nm, g = 8). How does the near-field signal compare with the far-field signal?
+    set: { d: 1, Rt: 20, g0: 8, x0: 200 }
+    options:
+      - It is about 10 times larger.
+      - It is about 4000 times larger, as g⁴ suggests.
+      - It is smaller, because the tip covers only 0.4 % of the spot.
+    answer: 0
+    explain: >-
+      The enhancement g⁴ = 4096 fights the area ratio (R/w)² = 0.0044. The net contrast is about 11.
+      Watch the orange photons outnumber the blue ones about ten to one.
+  - question: You retract the tip from 1 nm to 10 nm. What happens to the near-field signal?
+    set: { d: 10, Rt: 20, g0: 8, x0: 200 }
+    options:
+      - It halves.
+      - It falls about 35 times.
+      - It stays the same. The far field does not change either.
+    answer: 1
+    explain: >-
+      The near field decays as (R/(R + d))¹⁰. From d = 1 to 10 nm it falls from 56 to 1.6 photons per ms.
+      The far field stays at about 4.5. An approach curve that does not fall within a few nanometres is not near-field signal.
+  - question: Scan the tip across the junction. How wide is the step in the near-field signal, compared with the far-field step?
+    set: { d: 1, Rt: 20, g0: 8, x0: 0 }
+    options:
+      - The same, about 300 nm.
+      - About 15 times narrower, set by the tip radius.
+      - Infinitely sharp.
+    answer: 1
+    explain: >-
+      The far-field step spreads over the laser spot, w = 300 nm. The near-field step spreads over about R + d = 21 nm.
+      That is the resolution of TERS. A sharper tip sharpens the step but lowers the contrast.
+
+checks:
+  - { name: "Contrast at 1 nm with R = 20 nm and g = 8 is about 11", expr: contrast, at: { d: 1, Rt: 20, g0: 8 }, expect: 11.18, tol: 0.05 }
+  - { name: "Far from the tip, only the far field remains", curve: approach, at: { d: 1000, x0: 400 }, expect: "5*0.5*(1 + erf(sqrt(2)*400/300))", tol: 1e-3 }
+  - { name: "Over material A, far from the junction, material B gives nothing", curve: scan, at: { x0: -2000 }, expect: 0, tol: 1e-6 }
+
+sonify:
+  label: Pitch follows the total signal
+  expr: r_tot
+  range: [0, 120]
+  hz: [180, 720]

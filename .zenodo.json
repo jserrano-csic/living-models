@@ -1,7 +1,7 @@
 {
   "title": "Living Models: linked mechanism, emergence, model, and data views for teaching science",
   "upload_type": "software",
-  "description": "Living Models shows a scientific concept at four linked levels: the mechanism, the pattern that emerges from it, the model equation, and data. Lecturers write each concept as a short YAML card. The build produces one self-contained HTML page per card. Version 0.4.0 holds 20 cards, from plasmonics and quantum sensing to epidemiology. Live site: https://jserrano-csic.github.io/living-models/",
+  "description": "Living Models shows a scientific concept at four linked levels: the mechanism, the pattern that emerges from it, the model equation, and data. Lecturers write each concept as a short YAML card. The build produces one self-contained HTML page per card. Version 0.5.0 holds 27 cards, from Raman spectroscopy, plasmonics, and quantum sensing to epidemiology. Live site: https://jserrano-csic.github.io/living-models/",
   "creators": [
     {
       "name": "Serrano, Jorge",

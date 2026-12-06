@@ -2,7 +2,7 @@
 
 This project follows [Semantic Versioning](https://semver.org). Before version 1.0, a minor release may change the card format.
 
-## Unreleased
+## 0.5.0 (2026-12-06)
 
 - Seven Raman spectroscopy cards: isotopes and the Raman line (Si, GaAs, GaN), stress and the silicon line (hydrostatic, biaxial, uniaxial), polarization selection rules in silicon, Raman thermometry in a bulk crystal and a nanowire, phonon confinement in nanocrystals, LO phonon–plasmon coupling, and far field versus near field in TERS.
 - Curves and the data panel accept `yzero: false`, so the y axis can start near the smallest value. Raman shifts of a few cm⁻¹ on a 520 cm⁻¹ line become visible.

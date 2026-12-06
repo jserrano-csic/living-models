@@ -110,4 +110,4 @@ This DOI always points to the latest version. Each release also has its own DOI 
 
 ## Status
 
-Version 0.4.0. The card format may change before version 1.0. The [changelog](CHANGELOG.md) records every change.
+Version 0.5.0. The card format may change before version 1.0. The [changelog](CHANGELOG.md) records every change.

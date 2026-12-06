@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: "If you use Living Models in teaching or research, please cite it as below."
 title: "Living Models: linked mechanism, emergence, model, and data views for teaching science"
 type: software
-version: 0.4.0
-date-released: 2026-12-04
+version: 0.5.0
+date-released: 2026-12-06
 license: AGPL-3.0-or-later
 repository-code: "https://github.com/jserrano-csic/living-models"
 url: "https://jserrano-csic.github.io/living-models/"

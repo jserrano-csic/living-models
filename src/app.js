@@ -10,7 +10,7 @@ import { Sonifier } from './audio.js';
 
 const FALLBACK = ['#0072B2', '#E69F00', '#009E73', '#CC79A7', '#D55E00', '#56B4E9'];
 const OVERLAY = ['#0072B2', '#D55E00', '#009E73'];
-const VERSION = '0.4.0';
+const VERSION = '0.5.0';
 
 function h(tag, attrs = {}, ...kids) {
   const el = document.createElement(tag);

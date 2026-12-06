@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://jserrano-csic.github.io/living-models/sitemap.xml
